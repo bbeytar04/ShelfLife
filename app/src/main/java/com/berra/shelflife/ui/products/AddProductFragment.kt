@@ -18,6 +18,7 @@ import android.widget.Toast
 import com.berra.shelflife.model.Product
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import androidx.navigation.fragment.findNavController
 class AddProductFragment : Fragment() {
 
     private var purchaseDate: Long? = null
@@ -200,6 +201,7 @@ class AddProductFragment : Fragment() {
                         "Ürün başarıyla kaydedildi",
                         Toast.LENGTH_SHORT
                     ).show()
+                    findNavController().popBackStack()
                 }
                 .addOnFailureListener { exception ->
 
