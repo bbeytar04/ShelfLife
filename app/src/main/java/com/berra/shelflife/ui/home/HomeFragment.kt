@@ -48,6 +48,12 @@ class HomeFragment : Fragment() {
         val textExpired =
             view.findViewById<TextView>(R.id.textExpired)
 
+        val textOpenedProducts =
+            view.findViewById<TextView>(R.id.textOpenedProducts)
+
+        val textMonthlyWaste =
+            view.findViewById<TextView>(R.id.textMonthlyWaste)
+
         val currentUser = auth.currentUser
 
         if (currentUser == null) {
@@ -68,9 +74,54 @@ class HomeFragment : Fragment() {
 
                 if (querySnapshot != null) {
 
-                    val totalProducts = querySnapshot.size()
+
+                    val allProducts = querySnapshot.documents.mapNotNull { document ->
+                        document.toObject(com.berra.shelflife.model.Product::class.java)
+                    }
+
+                    val monthStart = Calendar.getInstance().apply {
+                        set(Calendar.DAY_OF_MONTH, 1)
+                        set(Calendar.HOUR_OF_DAY, 0)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+
+                    val nextMonthStart = Calendar.getInstance().apply {
+                        set(Calendar.DAY_OF_MONTH, 1)
+                        add(Calendar.MONTH, 1)
+                        set(Calendar.HOUR_OF_DAY, 0)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+
+                    val monthlyWasteCount = allProducts.count { product ->
+                        val wastedAt = product.wastedAt
+                        wastedAt != null &&
+                                wastedAt >= monthStart &&
+                                wastedAt < nextMonthStart
+                    }
+
+                    textMonthlyWaste.text = "Bu ay $monthlyWasteCount ürün israf edildi"
+
+
+
+                    val activeProducts = querySnapshot.documents.mapNotNull { document ->
+                        document.toObject(com.berra.shelflife.model.Product::class.java)
+                    }.filter { product ->
+                        product.consumedAt == null && product.wastedAt == null
+                    }
+
+                    val totalProducts = activeProducts.size
+
+                    val openedProductsCount = activeProducts.count { product ->
+                        product.openedDate != null
+                    }
 
                     textTotalProducts.text = totalProducts.toString()
+                    textOpenedProducts.text = openedProductsCount.toString()
+
 
                     val calendar = Calendar.getInstance()
 
@@ -87,21 +138,16 @@ class HomeFragment : Fragment() {
                     var expiringSoonCount = 0
                     var expiredCount = 0
 
-                    for (document in querySnapshot.documents) {
 
-                        val product = document.toObject(
-                            com.berra.shelflife.model.Product::class.java
-                        )
+                    for (product in activeProducts) {
 
-                        if (product != null) {
-
-                            if (product.expiryDate < today) {
-                                expiredCount++
-                            } else if (product.expiryDate <= sevenDaysLater) {
-                                expiringSoonCount++
-                            }
+                        if (product.expiryDate < today) {
+                            expiredCount++
+                        } else if (product.expiryDate <= sevenDaysLater) {
+                            expiringSoonCount++
                         }
                     }
+
 
                     textExpiringSoon.text = expiringSoonCount.toString()
                     textExpired.text = expiredCount.toString()

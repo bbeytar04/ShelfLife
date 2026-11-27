@@ -70,14 +70,23 @@
         android:name="com.berra.shelflife.ui.products.AddProductFragment"
         android:label="fragment_add_product"
         tools:layout="@layout/fragment_add_product" />
+
     <fragment
         android:id="@+id/productDetailFragment"
         android:name="com.berra.shelflife.ui.products.ProductDetailFragment"
         android:label="fragment_product_detail"
-        tools:layout="@layout/fragment_product_detail"/>
-    <argument
-        android:name="productId"
-        app:argType="string" />
+        tools:layout="@layout/fragment_product_detail">
+
+        <argument
+            android:name="productId"
+            app:argType="string" />
+
+        <action
+            android:id="@+id/action_productDetailFragment_to_addProductFragment"
+            app:destination="@id/addProductFragment" />
+
+    </fragment>
+
     <fragment
         android:id="@+id/expiringProductsFragment"
         android:name="com.berra.shelflife.ui.expiring.ExpiringProductsFragment"

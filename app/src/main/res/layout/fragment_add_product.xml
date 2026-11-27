@@ -78,6 +78,16 @@
             android:text="Son Kullanma Tarihi Seç"
             android:layout_marginBottom="16dp" />
 
+
+        <!-- Açılma tarihi -->
+        <Button
+            android:id="@+id/buttonOpenedDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Açılma Tarihi Seç (İsteğe Bağlı)"
+            android:layout_marginBottom="16dp" />
+
+
         <!-- Not -->
         <EditText
             android:id="@+id/editTextNotes"

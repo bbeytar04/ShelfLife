@@ -1,28 +1,33 @@
+
 package com.berra.shelflife.ui.products
 
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.fragment.app.Fragment
-import com.berra.shelflife.R
+import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import com.berra.shelflife.R
 import com.berra.shelflife.model.Product
-import com.berra.shelflife.model.ProductCategory
-import com.berra.shelflife.model.ProductLocation
-import java.time.LocalDate
-import java.time.ZoneId
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.appcompat.app.AlertDialog
 
 class ProductDetailFragment : Fragment() {
 
     private var productId: String? = null
 
+    private val auth = FirebaseAuth.getInstance()
+    private val firestore = FirebaseFirestore.getInstance()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         productId = arguments?.getString("productId")
     }
 
@@ -31,7 +36,6 @@ class ProductDetailFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-
         return inflater.inflate(
             R.layout.fragment_product_detail,
             container,
@@ -45,45 +49,14 @@ class ProductDetailFragment : Fragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-        val product = when (productId) {
-            "product_1" -> Product(
-                id = "product_1",
-                name = "Süt",
-                category = ProductCategory.FOOD,
-                location = ProductLocation.FRIDGE,
-                quantity = 1.0,
-                unit = "L",
-                purchaseDate = dateAfterDays(-2),
-                expiryDate = dateAfterDays(12),
-                notes = "Buzdolabında saklanacak"
-            )
 
-            "product_2" -> Product(
-                id = "product_2",
-                name = "Yoğurt",
-                category = ProductCategory.FOOD,
-                location = ProductLocation.FRIDGE,
-                quantity = 1.0,
-                unit = "Adet",
-                purchaseDate = dateAfterDays(-3),
-                expiryDate = dateAfterDays(0),
-                notes = "Açıldıktan sonra kısa sürede tüketilmeli"
-            )
+        val backButton =
+            view.findViewById<TextView>(R.id.buttonBackProductDetail)
 
-            "product_3" -> Product(
-                id = "product_3",
-                name = "Şampuan",
-                category = ProductCategory.COSMETIC,
-                location = ProductLocation.BATHROOM,
-                quantity = 1.0,
-                unit = "Adet",
-                purchaseDate = dateAfterDays(-30),
-                expiryDate = dateAfterDays(-3),
-                notes = "Banyo dolabında"
-            )
-
-            else -> null
+        backButton.setOnClickListener {
+            findNavController().navigateUp()
         }
+
 
         val productNameTextView =
             view.findViewById<TextView>(R.id.textViewDetailProductName)
@@ -106,47 +79,276 @@ class ProductDetailFragment : Fragment() {
         val notesTextView =
             view.findViewById<TextView>(R.id.textViewDetailNotes)
 
+        val consumedButton =
+            view.findViewById<Button>(R.id.buttonMarkConsumed)
 
-        if (product != null) {
+        val wastedButton =
+            view.findViewById<Button>(R.id.buttonMarkWasted)
 
-            productNameTextView.text =
-                "Ürün Adı: ${product.name}"
+        val wasteStatusText = view.findViewById<TextView>(R.id.textViewWasteStatus)
+        val wasteReasonText = view.findViewById<TextView>(R.id.textViewWasteReason)
+        val wasteDateText = view.findViewById<TextView>(R.id.textViewWasteDate)
 
-            categoryTextView.text =
-                "Kategori: ${product.category}"
+        val deleteButton =
+            view.findViewById<Button>(R.id.buttonDeleteProduct)
 
-            locationTextView.text =
-                "Bulunduğu Yer: ${product.location}"
+        val editButton =
+            view.findViewById<Button>(R.id.buttonEditProduct)
 
-            quantityTextView.text =
-                "Miktar: ${product.quantity} ${product.unit}"
+        editButton.setOnClickListener {
+            val id = productId
 
-            purchaseDateTextView.text =
-                "Satın Alma Tarihi: ${formatDate(product.purchaseDate)}"
+            if (!id.isNullOrBlank()) {
+                val bundle = Bundle().apply {
+                    putString("productId", id)
+                }
 
-            expiryDateTextView.text =
-                "Son Kullanma Tarihi: ${formatDate(product.expiryDate)}"
-
-            notesTextView.text =
-                "Notlar: ${product.notes.ifEmpty { "Belirtilmedi" }}"
+                findNavController().navigate(
+                    R.id.action_productDetailFragment_to_addProductFragment,
+                    bundle
+                )
+            }
         }
 
-    }
+        val uid = auth.currentUser?.uid
+        val id = productId
 
-    private fun dateAfterDays(days: Long): Long {
+        if (uid == null || id.isNullOrBlank()) {
+            Toast.makeText(
+                requireContext(),
+                "Ürün bilgisi bulunamadı",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
 
-        return LocalDate.now()
-            .plusDays(days)
-            .atStartOfDay(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
+        val productDocument = firestore
+            .collection("users")
+            .document(uid)
+            .collection("products")
+            .document(id)
+
+        consumedButton.isEnabled = false
+        wastedButton.isEnabled = false
+
+        productDocument.get()
+            .addOnSuccessListener { document ->
+
+                if (viewLifecycleOwner.lifecycle.currentState ==
+                    androidx.lifecycle.Lifecycle.State.DESTROYED
+                ) {
+                    return@addOnSuccessListener
+                }
+
+                val product = document.toObject(Product::class.java)
+
+                if (product == null) {
+                    Toast.makeText(
+                        requireContext(),
+                        "Ürün bulunamadı",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@addOnSuccessListener
+                }
+
+                productNameTextView.text = "Ürün Adı: ${product.name}"
+                categoryTextView.text = "Kategori: ${product.category}"
+                locationTextView.text = "Bulunduğu Yer: ${product.location}"
+                quantityTextView.text =
+                    "Miktar: ${product.quantity} ${product.unit}"
+                purchaseDateTextView.text =
+                    "Satın Alma Tarihi: ${formatDate(product.purchaseDate)}"
+                expiryDateTextView.text =
+                    "Son Kullanma Tarihi: ${formatDate(product.expiryDate)}"
+                notesTextView.text =
+                    "Notlar: ${product.notes.ifEmpty { "Belirtilmedi" }}"
+
+
+                if (product.wastedAt != null) {
+                    wasteStatusText.visibility = View.VISIBLE
+                    wasteReasonText.visibility = View.VISIBLE
+                    wasteDateText.visibility = View.VISIBLE
+
+                    wasteStatusText.text = "Durum: İsraf Edildi"
+                    wasteReasonText.text = "İsraf Nedeni: ${product.wasteReason ?: "Belirtilmedi"}"
+                    wasteDateText.text = "İsraf Tarihi: ${formatDate(product.wastedAt)}"
+                } else {
+                    wasteStatusText.visibility = View.GONE
+                    wasteReasonText.visibility = View.GONE
+                    wasteDateText.visibility = View.GONE
+                }
+
+
+
+                if (product.consumedAt != null) {
+                    consumedButton.text = "Tüketildi"
+                    consumedButton.isEnabled = false
+                    wastedButton.isEnabled = false
+
+                } else if (product.wastedAt != null) {
+                    consumedButton.isEnabled = false
+                    wastedButton.text = "İsraf Edildi"
+                    wastedButton.isEnabled = false
+
+                } else {
+                    consumedButton.isEnabled = true
+                    wastedButton.isEnabled = true
+                }
+
+            }
+            .addOnFailureListener { exception ->
+                if (!isAdded) return@addOnFailureListener
+
+                Toast.makeText(
+                    requireContext(),
+                    "Ürün yüklenemedi: ${exception.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+
+        deleteButton.setOnClickListener {
+
+            AlertDialog.Builder(requireContext())
+                .setTitle("Ürünü Sil")
+                .setMessage("Bu ürünü kalıcı olarak silmek istediğinize emin misiniz?")
+                .setNegativeButton("İptal", null)
+                .setPositiveButton("Sil") { _, _ ->
+
+                    deleteButton.isEnabled = false
+
+                    productDocument.delete()
+                        .addOnSuccessListener {
+                            if (!isAdded) return@addOnSuccessListener
+
+                            Toast.makeText(
+                                requireContext(),
+                                "Ürün başarıyla silindi",
+                                Toast.LENGTH_SHORT
+                            ).show()
+
+                            findNavController().popBackStack()
+                        }
+                        .addOnFailureListener { exception ->
+                            if (!isAdded) return@addOnFailureListener
+
+                            deleteButton.isEnabled = true
+
+                            Toast.makeText(
+                                requireContext(),
+                                "Ürün silinemedi: ${exception.message}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                }
+                .show()
+        }
+
+            wastedButton.setOnClickListener {
+
+                val reasons = arrayOf(
+                    "Süresi geçti",
+                    "Bozuldu",
+                    "Kullanmadım"
+                )
+
+                var selectedReason = -1
+
+                val dialog = AlertDialog.Builder(requireContext())
+                    .setTitle("İsraf Nedeni")
+                    .setSingleChoiceItems(reasons, -1) { _, which ->
+                        selectedReason = which
+                    }
+                    .setNegativeButton("İptal", null)
+                    .setPositiveButton("Kaydet", null)
+                    .create()
+
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener {
+
+                            if (selectedReason == -1) {
+                                Toast.makeText(
+                                    requireContext(),
+                                    "Lütfen bir neden seçin",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                return@setOnClickListener
+                            }
+
+                            wastedButton.isEnabled = false
+                            consumedButton.isEnabled = false
+
+                            productDocument.update(
+                                mapOf(
+                                    "wastedAt" to System.currentTimeMillis(),
+                                    "wasteReason" to reasons[selectedReason]
+                                )
+                            )
+                                .addOnSuccessListener {
+                                    if (!isAdded) return@addOnSuccessListener
+
+                                    Toast.makeText(
+                                        requireContext(),
+                                        "Ürün israf geçmişine kaydedildi",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+
+                                    dialog.dismiss()
+                                    findNavController().popBackStack()
+                                }
+                                .addOnFailureListener { exception ->
+                                    if (!isAdded) return@addOnFailureListener
+
+                                    wastedButton.isEnabled = true
+                                    consumedButton.isEnabled = true
+
+                                    Toast.makeText(
+                                        requireContext(),
+                                        "İşlem başarısız: ${exception.message}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                        }
+                }
+
+                dialog.show()
+            }
+        consumedButton.setOnClickListener {
+
+            consumedButton.isEnabled = false
+
+            productDocument.update(
+                "consumedAt",
+                System.currentTimeMillis()
+            )
+                .addOnSuccessListener {
+                    if (!isAdded) return@addOnSuccessListener
+
+                    Toast.makeText(
+                        requireContext(),
+                        "Ürün tüketildi olarak işaretlendi",
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                    findNavController().popBackStack()
+                }
+                .addOnFailureListener { exception ->
+                    if (!isAdded) return@addOnFailureListener
+
+                    consumedButton.isEnabled = true
+
+                    Toast.makeText(
+                        requireContext(),
+                        "İşlem başarısız: ${exception.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+        }
     }
 
     private fun formatDate(time: Long?): String {
-
-        if (time == null) {
-            return "Belirtilmedi"
-        }
+        if (time == null) return "Belirtilmedi"
 
         val formatter =
             SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())

@@ -21,6 +21,18 @@ import android.widget.Spinner
 import android.widget.ArrayAdapter
 import android.widget.AdapterView
 
+import androidx.lifecycle.lifecycleScope
+import com.berra.shelflife.database.AppDatabase
+import com.berra.shelflife.database.toEntity
+import kotlinx.coroutines.launch
+
+import com.berra.shelflife.database.toProduct
+import android.util.Log
+import android.widget.RadioGroup
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.widget.RadioButton
+
 
 class ProductListFragment : Fragment() {
 
@@ -28,6 +40,9 @@ class ProductListFragment : Fragment() {
     private lateinit var firestore: FirebaseFirestore
     private var productsListener: ListenerRegistration? = null
     private var allProducts = listOf<Product>()
+     private var selectedProductStatus = "ACTIVE"
+
+    private var hasReceivedServerData = false
     private var selectedCategory = "Tüm Kategoriler"
     private var selectedLocation = "Tüm Konumlar"
 
@@ -54,6 +69,83 @@ class ProductListFragment : Fragment() {
         savedInstanceState: Bundle?
     ) {
         super.onViewCreated(view, savedInstanceState)
+
+        val statusRadioGroup =
+            view.findViewById<RadioGroup>(R.id.radioGroupProductStatus)
+
+
+        val activeTab = view.findViewById<RadioButton>(R.id.radioActiveProducts)
+        val consumedTab = view.findViewById<RadioButton>(R.id.radioConsumedProducts)
+        val wastedTab = view.findViewById<RadioButton>(R.id.radioWastedProducts)
+
+        fun updateTabAppearance() {
+            listOf(activeTab, consumedTab, wastedTab).forEach { tab ->
+                val isSelected = tab.isChecked
+
+                val background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 12f * resources.displayMetrics.density
+                    setColor(
+                        if (isSelected) Color.rgb(112, 82, 173)
+                        else Color.rgb(242, 242, 242)
+                    )
+                }
+
+                tab.background = background
+                tab.setTextColor(
+                    if (isSelected) Color.WHITE
+                    else Color.rgb(51, 51, 51)
+                )
+            }
+        }
+
+        updateTabAppearance()
+
+
+        statusRadioGroup.setOnCheckedChangeListener { _, checkedId ->
+            selectedProductStatus = when (checkedId) {
+                R.id.radioConsumedProducts -> "CONSUMED"
+                R.id.radioWastedProducts -> "WASTED"
+                else -> "ACTIVE"
+            }
+
+            updateTabAppearance()
+
+            val sortSpinner =
+                view.findViewById<Spinner>(R.id.spinnerSortProducts)
+
+            val options = when (selectedProductStatus) {
+                "CONSUMED" -> listOf(
+                    "Tüketim: En Yeni → En Eski",
+                    "Tüketim: En Eski → En Yeni"
+                )
+
+                "WASTED" -> listOf(
+                    "İsraf: En Yeni → En Eski",
+                    "İsraf: En Eski → En Yeni"
+                )
+
+                else -> listOf(
+                    "Son Kullanma: En Yakın → En Uzak",
+                    "Son Kullanma: En Uzak → En Yakın"
+                )
+            }
+
+            val adapter = ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_spinner_item,
+                options
+            )
+
+            adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+            )
+
+            sortSpinner.adapter = adapter
+            selectedSort = options[0]
+
+            updateProductList()
+        }
 
         auth = FirebaseAuth.getInstance()
         firestore = FirebaseFirestore.getInstance()
@@ -127,7 +219,9 @@ class ProductListFragment : Fragment() {
 
         val sortOptions = listOf(
             "Son Kullanma: En Yakın → En Uzak",
-            "Son Kullanma: En Uzak → En Yakın"
+            "Son Kullanma: En Uzak → En Yakın",
+            "Tüketim: En Yeni → En Eski",
+            "Tüketim: En Eski → En Yeni"
         )
 
         val sortAdapter = ArrayAdapter(
@@ -142,6 +236,32 @@ class ProductListFragment : Fragment() {
 
         sortSpinner.adapter = sortAdapter
 
+
+        fun updateSortOptions() {
+            val options = when (selectedProductStatus) {
+                "CONSUMED" -> listOf(
+                    "Tüketim: En Yeni → En Eski",
+                    "Tüketim: En Eski → En Yeni"
+                )
+
+                "WASTED" -> listOf(
+                    "İsraf: En Yeni → En Eski",
+                    "İsraf: En Eski → En Yeni"
+                )
+
+                else -> listOf(
+                    "Son Kullanma: En Yakın → En Uzak",
+                    "Son Kullanma: En Uzak → En Yakın"
+                )
+            }
+
+            sortAdapter.clear()
+            sortAdapter.addAll(options)
+            sortAdapter.notifyDataSetChanged()
+            sortSpinner.setSelection(0)
+        }
+
+
         sortSpinner.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
 
@@ -151,7 +271,7 @@ class ProductListFragment : Fragment() {
                     position: Int,
                     id: Long
                 ) {
-                    selectedSort = sortOptions[position]
+                    selectedSort = parent?.getItemAtPosition(position)?.toString().orEmpty()
                     updateProductList()
                 }
 
@@ -233,6 +353,28 @@ class ProductListFragment : Fragment() {
         }
 
         val uid = currentUser.uid
+
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val database = AppDatabase.getDatabase(requireContext())
+            val cachedProducts = database.productDao()
+                .getProductsByUser(uid)
+
+
+            if (!hasReceivedServerData && view != null) {
+                allProducts = cachedProducts.map { it.toProduct() }
+
+                Log.d(
+                    "ShelfLifeRoom",
+                    "Room'dan ${allProducts.size} ürün okundu"
+                )
+
+                updateProductList()
+            }
+
+
+        }
+
         productsListener = firestore
             .collection("users")
             .document(uid)
@@ -249,20 +391,62 @@ class ProductListFragment : Fragment() {
                     return@addSnapshotListener
                 }
 
+
+
                 if (querySnapshot != null) {
 
-                    allProducts = querySnapshot.documents.mapNotNull { document ->
+                    val firestoreProducts = querySnapshot.documents.mapNotNull { document ->
                         document.toObject(Product::class.java)
                     }
+
+                    allProducts = firestoreProducts
                     updateProductList()
 
+
+                    if (!querySnapshot.metadata.isFromCache) {
+                        hasReceivedServerData = true
+
+                        val productsToSave = firestoreProducts.map { it.toEntity() }
+
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val database = AppDatabase.getDatabase(requireContext())
+                            val productDao = database.productDao()
+
+                            productDao.replaceProductsForUser(uid, productsToSave)
+                        }
+                    }
                 }
+
+
             }
     }
 
     private fun updateProductList() {
 
         val filteredProducts = allProducts.filter { product ->
+
+
+            when (selectedProductStatus) {
+                "ACTIVE" -> {
+                    if (product.consumedAt != null || product.wastedAt != null) {
+                        return@filter false
+                    }
+                }
+
+                "CONSUMED" -> {
+                    if (product.consumedAt == null || product.wastedAt != null) {
+                        return@filter false
+                    }
+                }
+
+                "WASTED" -> {
+                    if (product.wastedAt == null) {
+                        return@filter false
+                    }
+                }
+            }
+
+
 
             val matchesSearch = product.name.contains(
                 searchQuery,
@@ -287,10 +471,41 @@ class ProductListFragment : Fragment() {
 
         }.let { products ->
 
-            if (selectedSort == "Son Kullanma: En Yakın → En Uzak") {
-                products.sortedBy { it.expiryDate }
-            } else {
-                products.sortedByDescending { it.expiryDate }
+            when {
+
+                selectedProductStatus == "WASTED" &&
+                        selectedSort == "İsraf: En Eski → En Yeni" -> {
+                    products.sortedBy { it.wastedAt ?: 0L }
+                }
+
+                selectedProductStatus == "WASTED" -> {
+                    products.sortedByDescending { it.wastedAt ?: 0L }
+                }
+
+                selectedProductStatus == "WASTED" &&
+                        selectedSort == "İsraf: En Eski → En Yeni" -> {
+                    products.sortedBy { it.wastedAt ?: 0L }
+                }
+
+                selectedProductStatus == "WASTED" -> {
+                    products.sortedByDescending { it.wastedAt ?: 0L }
+                }
+                selectedProductStatus == "CONSUMED" &&
+                        selectedSort == "Tüketim: En Eski → En Yeni" -> {
+                    products.sortedBy { it.consumedAt ?: 0L }
+                }
+
+                selectedProductStatus == "CONSUMED" -> {
+                    products.sortedByDescending { it.consumedAt ?: 0L }
+                }
+
+                selectedSort == "Son Kullanma: En Yakın → En Uzak" -> {
+                    products.sortedBy { it.expiryDate }
+                }
+
+                else -> {
+                    products.sortedByDescending { it.expiryDate }
+                }
             }
         }
 

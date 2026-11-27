@@ -126,6 +126,7 @@ class ExpiringProductsFragment : Fragment() {
         val eightToThirtyDaysProducts = mutableListOf<Product>()
 
         for (product in allProducts) {
+            if (product.consumedAt != null) continue
 
             val daysDifference = TimeUnit.MILLISECONDS.toDays(
                 product.expiryDate - today

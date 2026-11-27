@@ -14,5 +14,8 @@ data class Product(
     val notes: String = "",
     val imageUrl: String? = null,
     val barcode: String? = null,
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
+    val consumedAt: Long? = null,
+    val wastedAt: Long? = null,
+    val wasteReason: String? = null
 )

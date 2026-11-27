@@ -19,10 +19,15 @@ import com.berra.shelflife.model.Product
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import androidx.navigation.fragment.findNavController
+
 class AddProductFragment : Fragment() {
+
+    private var editingProductId: String? = null
 
     private var purchaseDate: Long? = null
     private var expiryDate: Long? = null
+    private var openedDate: Long? = null
+
 
     private lateinit var auth: FirebaseAuth
     private lateinit var firestore: FirebaseFirestore
@@ -42,6 +47,8 @@ class AddProductFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        editingProductId = arguments?.getString("productId")
+
         auth = FirebaseAuth.getInstance()
         firestore = FirebaseFirestore.getInstance()
 
@@ -56,6 +63,9 @@ class AddProductFragment : Fragment() {
 
         val expiryDateButton =
             view.findViewById<Button>(R.id.buttonExpiryDate)
+
+        val openedDateButton =
+            view.findViewById<Button>(R.id.buttonOpenedDate)
 
         val productNameEditText =
             view.findViewById<EditText>(R.id.editTextProductName)
@@ -93,6 +103,79 @@ class AddProductFragment : Fragment() {
 
         locationSpinner.adapter = locationAdapter
 
+
+        val idToEdit = editingProductId
+        val uid = auth.currentUser?.uid
+
+        if (!idToEdit.isNullOrBlank() && uid != null) {
+
+            saveButton.text = "Değişiklikleri Kaydet"
+
+            firestore.collection("users")
+                .document(uid)
+                .collection("products")
+                .document(idToEdit)
+                .get()
+                .addOnSuccessListener { document ->
+
+                    if (!isAdded || view == null) return@addOnSuccessListener
+
+                    val product = document.toObject(Product::class.java)
+
+                    if (product != null) {
+                        productNameEditText.setText(product.name)
+                        quantityEditText.setText(product.quantity.toString())
+                        notesEditText.setText(product.notes)
+
+                        categorySpinner.setSelection(
+                            ProductCategory.entries.indexOf(product.category)
+                                .coerceAtLeast(0)
+                        )
+
+                        locationSpinner.setSelection(
+                            ProductLocation.entries.indexOf(product.location)
+                                .coerceAtLeast(0)
+                        )
+
+                        purchaseDate = product.purchaseDate
+                        expiryDate = product.expiryDate
+
+                        openedDate = product.openedDate
+
+                        openedDateButton.text = openedDate?.let {
+                            java.text.SimpleDateFormat(
+                                "dd/MM/yyyy",
+                                java.util.Locale.getDefault()
+                            ).format(java.util.Date(it))
+                        } ?: "Açılma Tarihi Seç (İsteğe Bağlı)"
+
+                        purchaseDateButton.text =
+                            purchaseDate?.let {
+                                java.text.SimpleDateFormat(
+                                    "dd/MM/yyyy",
+                                    java.util.Locale.getDefault()
+                                ).format(java.util.Date(it))
+                            } ?: "Satın Alma Tarihi Seç"
+
+                        expiryDateButton.text =
+                            java.text.SimpleDateFormat(
+                                "dd/MM/yyyy",
+                                java.util.Locale.getDefault()
+                            ).format(java.util.Date(product.expiryDate))
+                    }
+                }
+                .addOnFailureListener { exception ->
+                    if (!isAdded) return@addOnFailureListener
+
+                    Toast.makeText(
+                        requireContext(),
+                        "Ürün bilgileri yüklenemedi: ${exception.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+        }
+
+
         purchaseDateButton.setOnClickListener {
 
             showDatePicker { selectedDate ->
@@ -126,6 +209,19 @@ class AddProductFragment : Fragment() {
                 expiryDateButton.text = "$day/$month/$year"
             }
         }
+
+
+        openedDateButton.setOnClickListener {
+            showDatePicker { selectedDate ->
+                openedDate = selectedDate
+
+                openedDateButton.text = java.text.SimpleDateFormat(
+                    "dd/MM/yyyy",
+                    java.util.Locale.getDefault()
+                ).format(java.util.Date(selectedDate))
+            }
+        }
+
 
         saveButton.setOnClickListener {
 
@@ -173,44 +269,93 @@ class AddProductFragment : Fragment() {
 
             val uid = currentUser.uid
 
+
             val productDocument = firestore
                 .collection("users")
                 .document(uid)
                 .collection("products")
-                .document()
-
-            val product = Product(
-                id = productDocument.id,
-                userId = uid,
-                name = productName,
-                category = selectedCategory,
-                location = selectedLocation,
-                quantity = quantity,
-                purchaseDate = purchaseDate,
-                expiryDate = expiryDate!!,
-                notes = notes,
-                createdAt = System.currentTimeMillis()
-            )
-
-            productDocument
-                .set(product)
-                .addOnSuccessListener {
-
-                    Toast.makeText(
-                        requireContext(),
-                        "Ürün başarıyla kaydedildi",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    findNavController().popBackStack()
+                .let { products ->
+                    editingProductId?.let { id ->
+                        products.document(id)
+                    } ?: products.document()
                 }
-                .addOnFailureListener { exception ->
 
-                    Toast.makeText(
-                        requireContext(),
-                        "Ürün kaydedilemedi: ${exception.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+
+
+            if (editingProductId != null) {
+
+                val updates = mapOf(
+                    "name" to productName,
+                    "category" to selectedCategory,
+                    "location" to selectedLocation,
+                    "quantity" to quantity,
+                    "purchaseDate" to purchaseDate,
+                    "expiryDate" to expiryDate!!,
+                    "openedDate" to openedDate,
+                    "notes" to notes
+                )
+
+                productDocument.update(updates)
+                    .addOnSuccessListener {
+                        if (!isAdded) return@addOnSuccessListener
+
+                        Toast.makeText(
+                            requireContext(),
+                            "Ürün başarıyla güncellendi",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        findNavController().popBackStack()
+                    }
+                    .addOnFailureListener { exception ->
+                        if (!isAdded) return@addOnFailureListener
+
+                        Toast.makeText(
+                            requireContext(),
+                            "Ürün güncellenemedi: ${exception.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+
+            } else {
+
+                val product = Product(
+                    id = productDocument.id,
+                    userId = uid,
+                    name = productName,
+                    category = selectedCategory,
+                    location = selectedLocation,
+                    quantity = quantity,
+                    purchaseDate = purchaseDate,
+                    expiryDate = expiryDate!!,
+                    openedDate = openedDate,
+                    notes = notes,
+                    createdAt = System.currentTimeMillis()
+                )
+
+                productDocument.set(product)
+                    .addOnSuccessListener {
+                        if (!isAdded) return@addOnSuccessListener
+
+                        Toast.makeText(
+                            requireContext(),
+                            "Ürün başarıyla kaydedildi",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        findNavController().popBackStack()
+                    }
+                    .addOnFailureListener { exception ->
+                        if (!isAdded) return@addOnFailureListener
+
+                        Toast.makeText(
+                            requireContext(),
+                            "Ürün kaydedilemedi: ${exception.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+            }
+
         }
     }
     private fun showDatePicker(onDateSelected: (Long) -> Unit) {

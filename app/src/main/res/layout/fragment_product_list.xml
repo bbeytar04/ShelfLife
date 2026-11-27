@@ -7,27 +7,106 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Ürünlerim"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="16dp" />
+
+
+    <RadioGroup
+        android:id="@+id/radioGroupProductStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="12dp">
+
+        <RadioButton
+            android:id="@+id/radioActiveProducts"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:text="Aktif Ürünler"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:button="@null"
+            android:backgroundTint="@null"
+            android:background="@drawable/abc_btn_colored_material"
+            android:padding="8dp"
+            android:checked="true" />
+
+        <RadioButton
+            android:id="@+id/radioConsumedProducts"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:text="Tüketim Geçmişi"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:button="@null"
+            android:backgroundTint="@null"
+            android:background="@drawable/abc_btn_colored_material"
+            android:padding="8dp" />
+
+
+        <RadioButton
+            android:id="@+id/radioWastedProducts"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:text="İsraf Geçmişi"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:button="@null"
+            android:backgroundTint="@null"
+            android:background="@drawable/abc_btn_colored_material"
+            android:padding="4dp" />
+
+
+    </RadioGroup>
+
+
     <androidx.appcompat.widget.SearchView
         android:id="@+id/searchViewProducts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:queryHint="Ürün ara..."
         android:iconifiedByDefault="false"
-        android:layout_marginBottom="8dp" />
+        android:layout_marginBottom="12dp" />
 
-    <Spinner
-        android:id="@+id/spinnerCategoryFilter"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:layout_marginBottom="8dp" />
+        android:orientation="horizontal"
+        android:layout_marginBottom="8dp">
 
-    <Spinner
-        android:id="@+id/spinnerLocationFilter"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:layout_marginBottom="8dp" />
+        <Spinner
+            android:id="@+id/spinnerCategoryFilter"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp" />
+
+        <Space
+            android:layout_width="8dp"
+            android:layout_height="1dp" />
+
+        <Spinner
+            android:id="@+id/spinnerLocationFilter"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="48dp" />
+
+    </LinearLayout>
 
     <Spinner
         android:id="@+id/spinnerSortProducts"
