@@ -33,6 +33,14 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.widget.RadioButton
 
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.LinearLayout
+import com.google.firebase.firestore.FirebaseFirestoreException
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+
 
 class ProductListFragment : Fragment() {
 
@@ -49,6 +57,16 @@ class ProductListFragment : Fragment() {
     private var selectedSort = "Son Kullanma: En Yakın → En Uzak"
 
     private lateinit var recyclerView: RecyclerView
+    private lateinit var progressBarProducts: ProgressBar
+    private lateinit var textConnectionWarning: TextView
+    private lateinit var layoutEmptyProducts: LinearLayout
+    private lateinit var layoutProductsError: LinearLayout
+    private lateinit var textEmptyProducts: TextView
+
+    private var isProductsLoading = true
+    private var hasLoadedProducts = false
+    private var hasProductsError = false
+    private var isShowingCachedProducts = false
     private var searchQuery = ""
 
     override fun onCreateView(
@@ -69,6 +87,22 @@ class ProductListFragment : Fragment() {
         savedInstanceState: Bundle?
     ) {
         super.onViewCreated(view, savedInstanceState)
+        progressBarProducts = view.findViewById(R.id.progressBarProducts)
+        progressBarProducts.visibility = View.VISIBLE
+        layoutEmptyProducts = view.findViewById(R.id.layoutEmptyProducts)
+        textConnectionWarning = view.findViewById(R.id.textConnectionWarning)
+        layoutProductsError = view.findViewById(R.id.layoutProductsError)
+
+
+        val buttonRetryProducts =
+            view.findViewById<Button>(R.id.buttonRetryProducts)
+
+        buttonRetryProducts.setOnClickListener {
+            layoutProductsError.visibility = View.GONE
+            progressBarProducts.visibility = View.VISIBLE
+
+            retryLoadingProducts()
+        }
 
         val statusRadioGroup =
             view.findViewById<RadioGroup>(R.id.radioGroupProductStatus)
@@ -364,6 +398,13 @@ class ProductListFragment : Fragment() {
             if (!hasReceivedServerData && view != null) {
                 allProducts = cachedProducts.map { it.toProduct() }
 
+                if (cachedProducts.isNotEmpty()) {
+                    isShowingCachedProducts = true
+
+                    textConnectionWarning.visibility =
+                        if (!isInternetAvailable()) View.VISIBLE else View.GONE
+                }
+
                 Log.d(
                     "ShelfLifeRoom",
                     "Room'dan ${allProducts.size} ürün okundu"
@@ -382,9 +423,18 @@ class ProductListFragment : Fragment() {
             .addSnapshotListener { querySnapshot, exception ->
 
                 if (exception != null) {
+                    progressBarProducts.visibility = View.GONE
+
+                    layoutProductsError.visibility = View.VISIBLE
+                    recyclerView.visibility = View.GONE
+                    layoutEmptyProducts.visibility = View.GONE
+                    textConnectionWarning.visibility = View.GONE
+
+                    Log.e("ShelfLifeFirestore", "Ürünler yüklenemedi", exception)
+
                     Toast.makeText(
                         requireContext(),
-                        "Ürünler alınamadı: ${exception.message}",
+                        "Ürünler yüklenemedi. Lütfen tekrar deneyin.",
                         Toast.LENGTH_LONG
                     ).show()
 
@@ -400,7 +450,21 @@ class ProductListFragment : Fragment() {
                     }
 
                     allProducts = firestoreProducts
+
+                    progressBarProducts.visibility = View.GONE
+                    layoutProductsError.visibility = View.GONE
+
                     updateProductList()
+
+
+                    isShowingCachedProducts = querySnapshot.metadata.isFromCache
+
+                    textConnectionWarning.visibility =
+                        if (!isInternetAvailable() && isShowingCachedProducts) {
+                            View.VISIBLE
+                        } else {
+                            View.GONE
+                        }
 
 
                     if (!querySnapshot.metadata.isFromCache) {
@@ -518,6 +582,67 @@ class ProductListFragment : Fragment() {
                 bundle
             )
         }
+        if (layoutProductsError.visibility == View.VISIBLE) {
+            recyclerView.visibility = View.GONE
+            layoutEmptyProducts.visibility = View.GONE
+        } else {
+            val isEmpty = filteredProducts.isEmpty()
+
+            recyclerView.visibility =
+                if (isEmpty) View.GONE else View.VISIBLE
+
+            layoutEmptyProducts.visibility =
+                if (isEmpty) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun isInternetAvailable(): Boolean {
+        val connectivityManager = requireContext()
+            .getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+        val network = connectivityManager.activeNetwork ?: return false
+
+        val capabilities = connectivityManager
+            .getNetworkCapabilities(network) ?: return false
+
+        return capabilities.hasCapability(
+            NetworkCapabilities.NET_CAPABILITY_VALIDATED
+        )
+    }
+
+    private fun retryLoadingProducts() {
+
+        val uid = auth.currentUser?.uid ?: return
+
+        firestore.collection("users")
+            .document(uid)
+            .collection("products")
+            .get()
+            .addOnSuccessListener { querySnapshot ->
+                if (!isAdded || view == null) return@addOnSuccessListener
+
+                allProducts = querySnapshot.documents.mapNotNull {
+                    it.toObject(Product::class.java)
+                }
+
+                progressBarProducts.visibility = View.GONE
+                layoutProductsError.visibility = View.GONE
+
+                updateProductList()
+
+            }
+            .addOnFailureListener { exception ->
+                if (!isAdded || view == null) return@addOnFailureListener
+
+                progressBarProducts.visibility = View.GONE
+                layoutProductsError.visibility = View.VISIBLE
+
+                recyclerView.visibility = View.GONE
+                layoutEmptyProducts.visibility = View.GONE
+                textConnectionWarning.visibility = View.GONE
+
+                Log.e("ShelfLifeFirestore", "Yeniden yükleme başarısız", exception)
+            }
     }
 
     override fun onDestroyView() {

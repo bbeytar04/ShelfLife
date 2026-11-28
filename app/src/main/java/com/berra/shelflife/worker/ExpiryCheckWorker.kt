@@ -114,7 +114,9 @@ class ExpiryCheckWorker(
         val zoneId = ZoneId.systemDefault()
 
         for (product in products) {
-            if (product.consumedAt != null) continue
+            if (product.consumedAt != null || product.wastedAt != null) {
+                continue
+            }
 
             val expiryDate = Instant
                 .ofEpochMilli(product.expiryDate)

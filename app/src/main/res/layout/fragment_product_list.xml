@@ -115,13 +115,96 @@
         android:minHeight="48dp"
         android:layout_marginBottom="8dp" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recyclerViewProducts"
+
+    <!-- İnternet bağlantısı uyarısı -->
+    <TextView
+        android:id="@+id/textConnectionWarning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Bağlantı yok, kayıtlı veriler gösteriliyor"
+        android:textColor="#8A5700"
+        android:background="#FFF3CD"
+        android:padding="12dp"
+        android:visibility="gone" />
+
+    <!-- Liste, yükleme ve boş durum alanı -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="12dp"
-        android:clipToPadding="false" />
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recyclerViewProducts"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginTop="12dp"
+            android:clipToPadding="false" />
+
+        <ProgressBar
+            android:id="@+id/progressBarProducts"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/layoutEmptyProducts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/textEmptyProducts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Henüz ürün eklemediniz"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:gravity="center" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Ürünlerinizi takip etmek için ilk ürününüzü ekleyin."
+                android:textSize="14sp"
+                android:gravity="center"
+                android:layout_marginTop="8dp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutProductsError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/textProductsError"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Ürünler yüklenemedi. Lütfen tekrar deneyin."
+                android:textSize="16sp"
+                android:gravity="center" />
+
+            <Button
+                android:id="@+id/buttonRetryProducts"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Tekrar Dene"
+                android:layout_marginTop="12dp" />
+
+        </LinearLayout>
+
+    </FrameLayout>
+
 
     <Button
         android:id="@+id/buttonAddProduct"
