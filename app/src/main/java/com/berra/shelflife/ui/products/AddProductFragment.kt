@@ -20,6 +20,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import androidx.navigation.fragment.findNavController
 
+
 class AddProductFragment : Fragment() {
 
     private var editingProductId: String? = null
@@ -70,6 +71,16 @@ class AddProductFragment : Fragment() {
         val productNameEditText =
             view.findViewById<EditText>(R.id.editTextProductName)
 
+        val barcodeEditText =
+            view.findViewById<EditText>(R.id.editTextBarcode)
+
+        findNavController().currentBackStackEntry
+            ?.savedStateHandle
+            ?.getLiveData<String>("scanned_barcode")
+            ?.observe(viewLifecycleOwner) { barcode ->
+                barcodeEditText.setText(barcode)
+            }
+
         val quantityEditText =
             view.findViewById<EditText>(R.id.editTextQuantity)
 
@@ -78,6 +89,9 @@ class AddProductFragment : Fragment() {
 
         val saveButton =
             view.findViewById<Button>(R.id.buttonSave)
+
+        val scanBarcodeButton =
+            view.findViewById<Button>(R.id.buttonScanBarcode)
 
         val categoryAdapter = ArrayAdapter(
             requireContext(),
@@ -124,6 +138,7 @@ class AddProductFragment : Fragment() {
 
                     if (product != null) {
                         productNameEditText.setText(product.name)
+                        barcodeEditText.setText(product.barcode ?: "")
                         quantityEditText.setText(product.quantity.toString())
                         notesEditText.setText(product.notes)
 
@@ -174,6 +189,14 @@ class AddProductFragment : Fragment() {
                     ).show()
                 }
         }
+
+
+        scanBarcodeButton.setOnClickListener {
+            findNavController().navigate(
+                R.id.action_addProductFragment_to_barcodeScannerFragment
+            )
+        }
+
 
 
         purchaseDateButton.setOnClickListener {
@@ -292,7 +315,8 @@ class AddProductFragment : Fragment() {
                     "purchaseDate" to purchaseDate,
                     "expiryDate" to expiryDate!!,
                     "openedDate" to openedDate,
-                    "notes" to notes
+                    "notes" to notes,
+                    "barcode" to barcodeEditText.text.toString().trim().ifEmpty { null }
                 )
 
                 productDocument.update(updates)
@@ -330,30 +354,104 @@ class AddProductFragment : Fragment() {
                     expiryDate = expiryDate!!,
                     openedDate = openedDate,
                     notes = notes,
+                    barcode = barcodeEditText.text.toString().trim().ifEmpty { null },
                     createdAt = System.currentTimeMillis()
                 )
 
-                productDocument.set(product)
-                    .addOnSuccessListener {
-                        if (!isAdded) return@addOnSuccessListener
+                val barcode = product.barcode
 
-                        Toast.makeText(
-                            requireContext(),
-                            "Ürün başarıyla kaydedildi",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                fun saveNewProduct() {
+                    productDocument.set(product)
+                        .addOnSuccessListener {
+                            if (!isAdded) return@addOnSuccessListener
 
-                        findNavController().popBackStack()
-                    }
-                    .addOnFailureListener { exception ->
-                        if (!isAdded) return@addOnFailureListener
+                            Toast.makeText(
+                                requireContext(),
+                                "Ürün başarıyla kaydedildi",
+                                Toast.LENGTH_SHORT
+                            ).show()
 
-                        Toast.makeText(
-                            requireContext(),
-                            "Ürün kaydedilemedi: ${exception.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
+                            findNavController().popBackStack()
+                        }
+                        .addOnFailureListener { exception ->
+                            if (!isAdded) return@addOnFailureListener
+
+                            Toast.makeText(
+                                requireContext(),
+                                "Ürün kaydedilemedi: ${exception.message}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                }
+
+                if (barcode.isNullOrBlank()) {
+                    saveNewProduct()
+                } else {
+                    FirebaseFirestore.getInstance()
+                        .collection("users")
+                        .document(uid)
+                        .collection("products")
+                        .whereEqualTo("barcode", barcode)
+                        .get()
+                        .addOnSuccessListener { documents ->
+                            if (!isAdded) return@addOnSuccessListener
+
+                            if (documents.isEmpty) {
+                                saveNewProduct()
+                            } else {
+                                val existingDocument = documents.documents.first()
+                                val existingQuantity =
+                                    existingDocument.getDouble("quantity") ?: 0.0
+
+                                androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                                    .setTitle("Ürün zaten kayıtlı")
+                                    .setMessage(
+                                        "Bu ürün zaten kayıtlı. Miktarı artırmak ister misiniz?"
+                                    )
+                                    .setPositiveButton("Miktarı Artır") { _, _ ->
+
+                                        val incrementAmount = product.quantity
+
+                                        existingDocument.reference.update(
+                                            "quantity",
+                                            com.google.firebase.firestore.FieldValue
+                                                .increment(incrementAmount)
+                                        )
+                                            .addOnSuccessListener {
+                                                if (!isAdded) return@addOnSuccessListener
+
+                                                Toast.makeText(
+                                                    requireContext(),
+                                                    "Miktar artırıldı",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+
+                                                findNavController().popBackStack()
+                                            }
+                                            .addOnFailureListener { exception ->
+                                                if (!isAdded) return@addOnFailureListener
+
+                                                Toast.makeText(
+                                                    requireContext(),
+                                                    "Miktar artırılamadı: ${exception.message}",
+                                                    Toast.LENGTH_LONG
+                                                ).show()
+                                            }
+                                    }
+                                    .setNegativeButton("İptal", null)
+                                    .show()
+                            }
+                        }
+                        .addOnFailureListener { exception ->
+                            if (!isAdded) return@addOnFailureListener
+
+                            Toast.makeText(
+                                requireContext(),
+                                "Barkod kontrolü yapılamadı: ${exception.message}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                }
             }
 
         }

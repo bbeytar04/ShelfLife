@@ -29,6 +29,25 @@
             android:inputType="text"
             android:layout_marginBottom="16dp" />
 
+
+        <!-- Barkod numarası -->
+        <EditText
+            android:id="@+id/editTextBarcode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Barkod Numarası (İsteğe Bağlı)"
+            android:inputType="text"
+            android:layout_marginBottom="12dp" />
+
+        <!-- Barkod tarama -->
+        <Button
+            android:id="@+id/buttonScanBarcode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Barkod Tara"
+            android:layout_marginBottom="16dp" />
+
+
         <!-- Kategori -->
         <TextView
             android:layout_width="wrap_content"

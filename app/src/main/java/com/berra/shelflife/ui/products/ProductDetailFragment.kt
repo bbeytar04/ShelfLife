@@ -61,6 +61,9 @@ class ProductDetailFragment : Fragment() {
         val productNameTextView =
             view.findViewById<TextView>(R.id.textViewDetailProductName)
 
+        val barcodeTextView =
+            view.findViewById<TextView>(R.id.textViewDetailBarcode)
+
         val categoryTextView =
             view.findViewById<TextView>(R.id.textViewDetailCategory)
 
@@ -152,14 +155,22 @@ class ProductDetailFragment : Fragment() {
                 }
 
                 productNameTextView.text = "Ürün Adı: ${product.name}"
+
+                barcodeTextView.text = "Barkod: ${product.barcode ?: "Belirtilmedi"}"
+
                 categoryTextView.text = "Kategori: ${product.category}"
+
                 locationTextView.text = "Bulunduğu Yer: ${product.location}"
+
                 quantityTextView.text =
                     "Miktar: ${product.quantity} ${product.unit}"
+
                 purchaseDateTextView.text =
                     "Satın Alma Tarihi: ${formatDate(product.purchaseDate)}"
+
                 expiryDateTextView.text =
                     "Son Kullanma Tarihi: ${formatDate(product.expiryDate)}"
+
                 notesTextView.text =
                     "Notlar: ${product.notes.ifEmpty { "Belirtilmedi" }}"
 
