@@ -1,12 +1,19 @@
+
 package com.berra.shelflife.adapter
 
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
+import coil.load
 import com.berra.shelflife.R
 import com.berra.shelflife.model.Product
+import com.berra.shelflife.network.SupabaseImageService
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -23,6 +30,9 @@ class ProductAdapter(
     class ProductViewHolder(itemView: View) :
         RecyclerView.ViewHolder(itemView) {
 
+        val productImageView: ImageView =
+            itemView.findViewById(R.id.imageViewProduct)
+
         val productNameTextView: TextView =
             itemView.findViewById(R.id.textViewProductName)
 
@@ -37,6 +47,8 @@ class ProductAdapter(
 
         val expiryStatusTextView: TextView =
             itemView.findViewById(R.id.textViewExpiryStatus)
+
+        var boundImagePath: String? = null
     }
 
     override fun onCreateViewHolder(
@@ -84,9 +96,77 @@ class ProductAdapter(
             )
         }
 
+        // Önce eski fotoğrafı temizle.
+        holder.productImageView.clearAnimation()
+        holder.productImageView.setImageDrawable(null)
+        holder.productImageView.visibility = View.GONE
+
+        val imagePath = product.imagePath
+            ?.takeIf { it.isNotBlank() }
+
+        android.util.Log.d(
+            "ProductAdapter",
+            "Ürün: ${product.name}, imagePath var mı: ${imagePath != null}"
+        )
+
+        holder.boundImagePath = imagePath
+
+        if (imagePath != null) {
+
+            val lifecycleOwner =
+                holder.itemView.context as? LifecycleOwner
+
+            android.util.Log.d(
+                "ProductAdapter",
+                "LifecycleOwner var mı: ${lifecycleOwner != null}"
+            )
+
+            lifecycleOwner?.lifecycleScope?.launch {
+
+                try {
+                    val imageUrl =
+                        SupabaseImageService.getImageUrl(imagePath)
+
+                    android.util.Log.d(
+                        "ProductAdapter",
+                        "Supabase fotoğraf bağlantısı başarıyla alındı"
+                    )
+
+                    // RecyclerView başka ürüne geçmiş olabilir.
+                    if (holder.boundImagePath == imagePath) {
+
+                        holder.productImageView.visibility = View.VISIBLE
+
+                        holder.productImageView.load(imageUrl) {
+                            crossfade(true)
+                        }
+                    }
+
+                } catch (e: Exception) {
+
+                    if (holder.boundImagePath == imagePath) {
+                        holder.productImageView.visibility = View.GONE
+                    }
+
+                    android.util.Log.e(
+                        "ProductAdapter",
+                        "Ürün fotoğrafı yüklenemedi",
+                        e
+                    )
+                }
+            }
+        }
+
         holder.itemView.setOnClickListener {
             onProductClick(product)
         }
+    }
+
+    override fun onViewRecycled(holder: ProductViewHolder) {
+        holder.boundImagePath = null
+        holder.productImageView.setImageDrawable(null)
+        holder.productImageView.visibility = View.GONE
+        super.onViewRecycled(holder)
     }
 
     override fun getItemCount(): Int {

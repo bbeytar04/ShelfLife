@@ -16,6 +16,8 @@ ksp = "2.3.6"
 workmanager = "2.11.1"
 camerax = "1.5.3"
 mlkitBarcode = "17.3.0"
+supabase = "3.2.3"
+ktor = "3.2.3"
 
 
 [libraries]
@@ -45,6 +47,9 @@ androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "
 
 # ML Kit Barcode Scanning
 mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkitBarcode" }
+
+supabase-storage = { module = "io.github.jan-tennert.supabase:storage-kt", version.ref = "supabase" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 
 
 

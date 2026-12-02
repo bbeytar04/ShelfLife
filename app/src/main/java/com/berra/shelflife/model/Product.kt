@@ -13,6 +13,7 @@ data class Product(
     val openedDate: Long? = null,
     val notes: String = "",
     val imageUrl: String? = null,
+    val imagePath: String? = null,
     val barcode: String? = null,
     val createdAt: Long = 0L,
     val consumedAt: Long? = null,

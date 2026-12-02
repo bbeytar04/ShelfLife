@@ -19,6 +19,16 @@ import java.util.Date
 import java.util.Locale
 import androidx.appcompat.app.AlertDialog
 
+import android.widget.ImageView
+import androidx.lifecycle.lifecycleScope
+import coil.load
+import com.berra.shelflife.network.SupabaseImageService
+import kotlinx.coroutines.launch
+
+import kotlinx.coroutines.tasks.await
+
+
+
 class ProductDetailFragment : Fragment() {
 
     private var productId: String? = null
@@ -57,6 +67,9 @@ class ProductDetailFragment : Fragment() {
             findNavController().navigateUp()
         }
 
+
+        val productImageView =
+            view.findViewById<ImageView>(R.id.imageViewDetailProduct)
 
         val productNameTextView =
             view.findViewById<TextView>(R.id.textViewDetailProductName)
@@ -154,6 +167,37 @@ class ProductDetailFragment : Fragment() {
                     return@addOnSuccessListener
                 }
 
+
+                productImageView.visibility = View.GONE
+                productImageView.setImageDrawable(null)
+
+                val imagePath = product.imagePath
+                    ?.takeIf { it.isNotBlank() }
+
+                if (imagePath != null) {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        try {
+                            val imageUrl =
+                                SupabaseImageService.getImageUrl(imagePath)
+
+                            productImageView.visibility = View.VISIBLE
+
+                            productImageView.load(imageUrl) {
+                                crossfade(true)
+                            }
+
+                        } catch (e: Exception) {
+                            android.util.Log.e(
+                                "ProductDetailFragment",
+                                "Ürün fotoğrafı yüklenemedi",
+                                e
+                            )
+                            productImageView.visibility = View.GONE
+                        }
+                    }
+                }
+
+
                 productNameTextView.text = "Ürün Adı: ${product.name}"
 
                 barcodeTextView.text = "Barkod: ${product.barcode ?: "Belirtilmedi"}"
@@ -218,19 +262,42 @@ class ProductDetailFragment : Fragment() {
             }
 
 
+
         deleteButton.setOnClickListener {
 
             AlertDialog.Builder(requireContext())
                 .setTitle("Ürünü Sil")
-                .setMessage("Bu ürünü kalıcı olarak silmek istediğinize emin misiniz?")
+                .setMessage(
+                    "Bu ürünü kalıcı olarak silmek istediğinize emin misiniz?"
+                )
                 .setNegativeButton("İptal", null)
                 .setPositiveButton("Sil") { _, _ ->
 
                     deleteButton.isEnabled = false
 
-                    productDocument.delete()
-                        .addOnSuccessListener {
-                            if (!isAdded) return@addOnSuccessListener
+                    viewLifecycleOwner.lifecycleScope.launch {
+
+                        try {
+                            // 1. Ürünün güncel bilgilerini al.
+                            val document = productDocument.get().await()
+
+                            if (!document.exists()) {
+                                throw IllegalStateException(
+                                    "Ürün kaydı bulunamadı"
+                                )
+                            }
+
+                            val imagePath = document
+                                .getString("imagePath")
+                                ?.takeIf { it.isNotBlank() }
+
+                            // 2. Fotoğraf varsa önce Supabase'den sil.
+                            if (imagePath != null) {
+                                SupabaseImageService.deleteImage(imagePath)
+                            }
+
+                            // 3. Ardından Firestore kaydını sil.
+                            productDocument.delete().await()
 
                             Toast.makeText(
                                 requireContext(),
@@ -239,9 +306,8 @@ class ProductDetailFragment : Fragment() {
                             ).show()
 
                             findNavController().popBackStack()
-                        }
-                        .addOnFailureListener { exception ->
-                            if (!isAdded) return@addOnFailureListener
+
+                        } catch (exception: Exception) {
 
                             deleteButton.isEnabled = true
 
@@ -251,11 +317,13 @@ class ProductDetailFragment : Fragment() {
                                 Toast.LENGTH_LONG
                             ).show()
                         }
+                    }
                 }
                 .show()
         }
 
-            wastedButton.setOnClickListener {
+
+        wastedButton.setOnClickListener {
 
                 val reasons = arrayOf(
                     "Süresi geçti",

@@ -29,7 +29,6 @@
             android:inputType="text"
             android:layout_marginBottom="16dp" />
 
-
         <!-- Barkod numarası -->
         <EditText
             android:id="@+id/editTextBarcode"
@@ -47,6 +46,31 @@
             android:text="Barkod Tara"
             android:layout_marginBottom="16dp" />
 
+        <!-- Ürün fotoğrafı -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Ürün Fotoğrafı (İsteğe Bağlı)"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp" />
+
+        <!-- Fotoğraf önizleme -->
+        <ImageView
+            android:id="@+id/imageViewProductPreview"
+            android:layout_width="match_parent"
+            android:layout_height="180dp"
+            android:scaleType="fitCenter"
+            android:contentDescription="Seçilen ürün fotoğrafı"
+            android:visibility="gone"
+            android:layout_marginBottom="12dp" />
+
+        <!-- Galeriden fotoğraf seçme -->
+        <Button
+            android:id="@+id/buttonSelectPhoto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Galeriden Fotoğraf Seç"
+            android:layout_marginBottom="16dp" />
 
         <!-- Kategori -->
         <TextView
@@ -97,7 +121,6 @@
             android:text="Son Kullanma Tarihi Seç"
             android:layout_marginBottom="16dp" />
 
-
         <!-- Açılma tarihi -->
         <Button
             android:id="@+id/buttonOpenedDate"
@@ -105,7 +128,6 @@
             android:layout_height="wrap_content"
             android:text="Açılma Tarihi Seç (İsteğe Bağlı)"
             android:layout_marginBottom="16dp" />
-
 
         <!-- Not -->
         <EditText

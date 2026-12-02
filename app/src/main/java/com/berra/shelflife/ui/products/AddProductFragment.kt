@@ -1,25 +1,39 @@
+
 package com.berra.shelflife.ui.products
 
+import android.app.DatePickerDialog
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageView
 import android.widget.Spinner
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import com.berra.shelflife.R
+import com.berra.shelflife.model.Product
 import com.berra.shelflife.model.ProductCategory
 import com.berra.shelflife.model.ProductLocation
-import android.app.DatePickerDialog
-import android.widget.Button
-import java.util.Calendar
-import android.widget.EditText
-import android.widget.Toast
-import com.berra.shelflife.model.Product
+import com.berra.shelflife.network.SupabaseImageService
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import androidx.navigation.fragment.findNavController
-
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import coil.load
 
 class AddProductFragment : Fragment() {
 
@@ -29,15 +43,35 @@ class AddProductFragment : Fragment() {
     private var expiryDate: Long? = null
     private var openedDate: Long? = null
 
+    private var selectedImageUri: Uri? = null
+    private var existingImagePath: String? = null
+
+    private lateinit var imagePreview: ImageView
+    private lateinit var saveButton: Button
 
     private lateinit var auth: FirebaseAuth
     private lateinit var firestore: FirebaseFirestore
+
+    private var isSaving = false
+
+    private val photoPicker = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            selectedImageUri = uri
+
+            if (this::imagePreview.isInitialized) {
+                imagePreview.setImageURI(uri)
+                imagePreview.visibility = View.VISIBLE
+            }
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         return inflater.inflate(
             R.layout.fragment_add_product,
             container,
@@ -45,7 +79,10 @@ class AddProductFragment : Fragment() {
         )
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(
+        view: View,
+        savedInstanceState: Bundle?
+    ) {
         super.onViewCreated(view, savedInstanceState)
 
         editingProductId = arguments?.getString("productId")
@@ -74,24 +111,34 @@ class AddProductFragment : Fragment() {
         val barcodeEditText =
             view.findViewById<EditText>(R.id.editTextBarcode)
 
-        findNavController().currentBackStackEntry
-            ?.savedStateHandle
-            ?.getLiveData<String>("scanned_barcode")
-            ?.observe(viewLifecycleOwner) { barcode ->
-                barcodeEditText.setText(barcode)
-            }
-
         val quantityEditText =
             view.findViewById<EditText>(R.id.editTextQuantity)
 
         val notesEditText =
             view.findViewById<EditText>(R.id.editTextNotes)
 
-        val saveButton =
-            view.findViewById<Button>(R.id.buttonSave)
+        saveButton =
+            view.findViewById(R.id.buttonSave)
 
         val scanBarcodeButton =
             view.findViewById<Button>(R.id.buttonScanBarcode)
+
+        val selectPhotoButton =
+            view.findViewById<Button>(R.id.buttonSelectPhoto)
+
+        imagePreview =
+            view.findViewById(R.id.imageViewProductPreview)
+
+        selectPhotoButton.setOnClickListener {
+            photoPicker.launch("image/*")
+        }
+
+        findNavController().currentBackStackEntry
+            ?.savedStateHandle
+            ?.getLiveData<String>("scanned_barcode")
+            ?.observe(viewLifecycleOwner) { barcode ->
+                barcodeEditText.setText(barcode)
+            }
 
         val categoryAdapter = ArrayAdapter(
             requireContext(),
@@ -117,7 +164,6 @@ class AddProductFragment : Fragment() {
 
         locationSpinner.adapter = locationAdapter
 
-
         val idToEdit = editingProductId
         val uid = auth.currentUser?.uid
 
@@ -132,64 +178,100 @@ class AddProductFragment : Fragment() {
                 .get()
                 .addOnSuccessListener { document ->
 
-                    if (!isAdded || view == null) return@addOnSuccessListener
+                    if (!isAdded) {
+                        return@addOnSuccessListener
+                    }
 
-                    val product = document.toObject(Product::class.java)
+                    val product =
+                        document.toObject(Product::class.java)
 
                     if (product != null) {
+
                         productNameEditText.setText(product.name)
-                        barcodeEditText.setText(product.barcode ?: "")
-                        quantityEditText.setText(product.quantity.toString())
+
+                        barcodeEditText.setText(
+                            product.barcode ?: ""
+                        )
+
+                        quantityEditText.setText(
+                            product.quantity.toString()
+                        )
+
                         notesEditText.setText(product.notes)
 
+                        existingImagePath = product.imagePath
+
+
+                        val savedImagePath = existingImagePath
+                            ?.takeIf { it.isNotBlank() }
+
+                        if (savedImagePath != null) {
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                try {
+                                    val imageUrl =
+                                        SupabaseImageService.getImageUrl(savedImagePath)
+
+                                    // Kullanıcı bu sırada yeni fotoğraf seçmişse
+                                    // kayıtlı fotoğraf onun üzerine yazılmasın.
+                                    if (selectedImageUri == null) {
+                                        imagePreview.visibility = View.VISIBLE
+
+                                        imagePreview.load(imageUrl) {
+                                            crossfade(true)
+                                        }
+                                    }
+
+                                } catch (exception: Exception) {
+                                    android.util.Log.e(
+                                        "AddProductFragment",
+                                        "Mevcut ürün fotoğrafı gösterilemedi",
+                                        exception
+                                    )
+                                }
+                            }
+                        }
+
+
                         categorySpinner.setSelection(
-                            ProductCategory.entries.indexOf(product.category)
+                            ProductCategory.entries
+                                .indexOf(product.category)
                                 .coerceAtLeast(0)
                         )
 
                         locationSpinner.setSelection(
-                            ProductLocation.entries.indexOf(product.location)
+                            ProductLocation.entries
+                                .indexOf(product.location)
                                 .coerceAtLeast(0)
                         )
 
                         purchaseDate = product.purchaseDate
                         expiryDate = product.expiryDate
-
                         openedDate = product.openedDate
 
-                        openedDateButton.text = openedDate?.let {
-                            java.text.SimpleDateFormat(
-                                "dd/MM/yyyy",
-                                java.util.Locale.getDefault()
-                            ).format(java.util.Date(it))
-                        } ?: "Açılma Tarihi Seç (İsteğe Bağlı)"
-
                         purchaseDateButton.text =
-                            purchaseDate?.let {
-                                java.text.SimpleDateFormat(
-                                    "dd/MM/yyyy",
-                                    java.util.Locale.getDefault()
-                                ).format(java.util.Date(it))
-                            } ?: "Satın Alma Tarihi Seç"
+                            formatDate(purchaseDate)
+                                ?: "Satın Alma Tarihi Seç"
 
                         expiryDateButton.text =
-                            java.text.SimpleDateFormat(
-                                "dd/MM/yyyy",
-                                java.util.Locale.getDefault()
-                            ).format(java.util.Date(product.expiryDate))
+                            formatDate(expiryDate)
+                                ?: "Son Kullanma Tarihi Seç"
+
+                        openedDateButton.text =
+                            formatDate(openedDate)
+                                ?: "Açılma Tarihi Seç (İsteğe Bağlı)"
                     }
                 }
                 .addOnFailureListener { exception ->
-                    if (!isAdded) return@addOnFailureListener
 
-                    Toast.makeText(
-                        requireContext(),
-                        "Ürün bilgileri yüklenemedi: ${exception.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    if (!isAdded) {
+                        return@addOnFailureListener
+                    }
+
+                    showMessage(
+                        "Ürün bilgileri yüklenemedi: ${exception.message}"
+                    )
                 }
         }
-
 
         scanBarcodeButton.setOnClickListener {
             findNavController().navigate(
@@ -197,77 +279,73 @@ class AddProductFragment : Fragment() {
             )
         }
 
-
-
         purchaseDateButton.setOnClickListener {
 
             showDatePicker { selectedDate ->
-
                 purchaseDate = selectedDate
 
-                val calendar = Calendar.getInstance()
-                calendar.timeInMillis = selectedDate
-
-                val day = calendar.get(Calendar.DAY_OF_MONTH)
-                val month = calendar.get(Calendar.MONTH) + 1
-                val year = calendar.get(Calendar.YEAR)
-
-                purchaseDateButton.text = "$day/$month/$year"
+                purchaseDateButton.text =
+                    formatDate(selectedDate)
+                        ?: "Satın Alma Tarihi Seç"
             }
         }
 
         expiryDateButton.setOnClickListener {
 
             showDatePicker { selectedDate ->
-
                 expiryDate = selectedDate
 
-                val calendar = Calendar.getInstance()
-                calendar.timeInMillis = selectedDate
-
-                val day = calendar.get(Calendar.DAY_OF_MONTH)
-                val month = calendar.get(Calendar.MONTH) + 1
-                val year = calendar.get(Calendar.YEAR)
-
-                expiryDateButton.text = "$day/$month/$year"
+                expiryDateButton.text =
+                    formatDate(selectedDate)
+                        ?: "Son Kullanma Tarihi Seç"
             }
         }
 
-
         openedDateButton.setOnClickListener {
+
             showDatePicker { selectedDate ->
                 openedDate = selectedDate
 
-                openedDateButton.text = java.text.SimpleDateFormat(
-                    "dd/MM/yyyy",
-                    java.util.Locale.getDefault()
-                ).format(java.util.Date(selectedDate))
+                openedDateButton.text =
+                    formatDate(selectedDate)
+                        ?: "Açılma Tarihi Seç (İsteğe Bağlı)"
             }
         }
 
-
         saveButton.setOnClickListener {
+
+            if (isSaving) {
+                return@setOnClickListener
+            }
 
             val productName =
                 productNameEditText.text.toString().trim()
 
             if (productName.isEmpty()) {
-                productNameEditText.error = "Ürün adı boş bırakılamaz"
+                productNameEditText.error =
+                    "Ürün adı boş bırakılamaz"
                 return@setOnClickListener
             }
 
-            if (expiryDate == null) {
-                Toast.makeText(
-                    requireContext(),
-                    "Son kullanma tarihi seçmelisiniz",
-                    Toast.LENGTH_SHORT
-                ).show()
+            val selectedExpiryDate = expiryDate
 
+            if (selectedExpiryDate == null) {
+                showMessage("Son kullanma tarihi seçmelisiniz")
                 return@setOnClickListener
             }
+
+            val currentUser = auth.currentUser
+
+            if (currentUser == null) {
+                showMessage("Kullanıcı oturumu bulunamadı")
+                return@setOnClickListener
+            }
+
+            val currentUid = currentUser.uid
 
             val quantity =
-                quantityEditText.text.toString().toDoubleOrNull() ?: 0.0
+                quantityEditText.text.toString()
+                    .toDoubleOrNull() ?: 0.0
 
             val notes =
                 notesEditText.text.toString().trim()
@@ -278,32 +356,22 @@ class AddProductFragment : Fragment() {
             val selectedLocation =
                 locationSpinner.selectedItem as ProductLocation
 
-            val currentUser = auth.currentUser
+            val barcode =
+                barcodeEditText.text.toString()
+                    .trim()
+                    .ifEmpty { null }
 
-            if (currentUser == null) {
-                Toast.makeText(
-                    requireContext(),
-                    "Kullanıcı oturumu bulunamadı",
-                    Toast.LENGTH_SHORT
-                ).show()
+            val productsCollection =
+                firestore.collection("users")
+                    .document(currentUid)
+                    .collection("products")
 
-                return@setOnClickListener
-            }
+            val productDocument =
+                editingProductId?.let { id ->
+                    productsCollection.document(id)
+                } ?: productsCollection.document()
 
-            val uid = currentUser.uid
-
-
-            val productDocument = firestore
-                .collection("users")
-                .document(uid)
-                .collection("products")
-                .let { products ->
-                    editingProductId?.let { id ->
-                        products.document(id)
-                    } ?: products.document()
-                }
-
-
+            val selectedPhoto = selectedImageUri
 
             if (editingProductId != null) {
 
@@ -313,182 +381,296 @@ class AddProductFragment : Fragment() {
                     "location" to selectedLocation,
                     "quantity" to quantity,
                     "purchaseDate" to purchaseDate,
-                    "expiryDate" to expiryDate!!,
+                    "expiryDate" to selectedExpiryDate,
                     "openedDate" to openedDate,
                     "notes" to notes,
-                    "barcode" to barcodeEditText.text.toString().trim().ifEmpty { null }
+                    "barcode" to barcode
                 )
 
-                productDocument.update(updates)
-                    .addOnSuccessListener {
-                        if (!isAdded) return@addOnSuccessListener
+                isSaving = true
+                saveButton.isEnabled = false
 
-                        Toast.makeText(
-                            requireContext(),
-                            "Ürün başarıyla güncellendi",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        productDocument.update(updates).await()
 
+                        uploadPhotoIfSelected(
+                            productDocument,
+                            selectedPhoto
+                        )
+
+                        showMessage("Ürün başarıyla güncellendi")
                         findNavController().popBackStack()
-                    }
-                    .addOnFailureListener { exception ->
-                        if (!isAdded) return@addOnFailureListener
 
-                        Toast.makeText(
-                            requireContext(),
-                            "Ürün güncellenemedi: ${exception.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
+                    } catch (exception: Exception) {
+                        showMessage(
+                            "İşlem tamamlanamadı: ${exception.message}"
+                        )
+                    } finally {
+                        isSaving = false
+                        saveButton.isEnabled = true
                     }
+                }
 
             } else {
 
                 val product = Product(
                     id = productDocument.id,
-                    userId = uid,
+                    userId = currentUid,
                     name = productName,
                     category = selectedCategory,
                     location = selectedLocation,
                     quantity = quantity,
                     purchaseDate = purchaseDate,
-                    expiryDate = expiryDate!!,
+                    expiryDate = selectedExpiryDate,
                     openedDate = openedDate,
                     notes = notes,
-                    barcode = barcodeEditText.text.toString().trim().ifEmpty { null },
+                    barcode = barcode,
                     createdAt = System.currentTimeMillis()
                 )
 
-                val barcode = product.barcode
-
                 fun saveNewProduct() {
-                    productDocument.set(product)
-                        .addOnSuccessListener {
-                            if (!isAdded) return@addOnSuccessListener
 
-                            Toast.makeText(
-                                requireContext(),
-                                "Ürün başarıyla kaydedildi",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                    isSaving = true
+                    saveButton.isEnabled = false
+
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        try {
+                            // 1. Ürün Firestore'a kaydedilir.
+                            productDocument.set(product).await()
+
+                            // 2. Fotoğraf Supabase'e yüklenir.
+                            // 3. imagePath Firestore'a yazılır.
+                            uploadPhotoIfSelected(
+                                productDocument,
+                                selectedPhoto
+                            )
+
+                            showMessage(
+                                "Ürün başarıyla kaydedildi"
+                            )
 
                             findNavController().popBackStack()
-                        }
-                        .addOnFailureListener { exception ->
-                            if (!isAdded) return@addOnFailureListener
 
-                            Toast.makeText(
-                                requireContext(),
-                                "Ürün kaydedilemedi: ${exception.message}",
-                                Toast.LENGTH_LONG
-                            ).show()
+                        } catch (exception: Exception) {
+
+                            showMessage(
+                                "İşlem tamamlanamadı: ${exception.message}"
+                            )
+
+                        } finally {
+                            isSaving = false
+                            saveButton.isEnabled = true
                         }
+                    }
                 }
 
                 if (barcode.isNullOrBlank()) {
+
                     saveNewProduct()
+
                 } else {
-                    FirebaseFirestore.getInstance()
-                        .collection("users")
-                        .document(uid)
-                        .collection("products")
+
+                    isSaving = true
+                    saveButton.isEnabled = false
+
+                    productsCollection
                         .whereEqualTo("barcode", barcode)
                         .get()
                         .addOnSuccessListener { documents ->
-                            if (!isAdded) return@addOnSuccessListener
+
+                            isSaving = false
+                            saveButton.isEnabled = true
+
+                            if (!isAdded) {
+                                return@addOnSuccessListener
+                            }
 
                             if (documents.isEmpty) {
-                                saveNewProduct()
-                            } else {
-                                val existingDocument = documents.documents.first()
-                                val existingQuantity =
-                                    existingDocument.getDouble("quantity") ?: 0.0
 
-                                androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                                saveNewProduct()
+
+                            } else {
+
+                                val existingDocument =
+                                    documents.documents.first()
+
+                                AlertDialog.Builder(
+                                    requireContext()
+                                )
                                     .setTitle("Ürün zaten kayıtlı")
                                     .setMessage(
                                         "Bu ürün zaten kayıtlı. Miktarı artırmak ister misiniz?"
                                     )
-                                    .setPositiveButton("Miktarı Artır") { _, _ ->
+                                    .setPositiveButton(
+                                        "Miktarı Artır"
+                                    ) { _, _ ->
 
-                                        val incrementAmount = product.quantity
+                                        isSaving = true
+                                        saveButton.isEnabled = false
 
-                                        existingDocument.reference.update(
-                                            "quantity",
-                                            com.google.firebase.firestore.FieldValue
-                                                .increment(incrementAmount)
-                                        )
-                                            .addOnSuccessListener {
-                                                if (!isAdded) return@addOnSuccessListener
+                                        viewLifecycleOwner.lifecycleScope.launch {
+                                            try {
+                                                existingDocument.reference
+                                                    .update(
+                                                        "quantity",
+                                                        FieldValue.increment(
+                                                            product.quantity
+                                                        )
+                                                    )
+                                                    .await()
 
-                                                Toast.makeText(
-                                                    requireContext(),
-                                                    "Miktar artırıldı",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
+                                                showMessage(
+                                                    "Miktar artırıldı"
+                                                )
 
-                                                findNavController().popBackStack()
+                                                findNavController()
+                                                    .popBackStack()
+
+                                            } catch (exception: Exception) {
+
+                                                showMessage(
+                                                    "Miktar artırılamadı: ${exception.message}"
+                                                )
+
+                                            } finally {
+                                                isSaving = false
+                                                saveButton.isEnabled = true
                                             }
-                                            .addOnFailureListener { exception ->
-                                                if (!isAdded) return@addOnFailureListener
-
-                                                Toast.makeText(
-                                                    requireContext(),
-                                                    "Miktar artırılamadı: ${exception.message}",
-                                                    Toast.LENGTH_LONG
-                                                ).show()
-                                            }
+                                        }
                                     }
-                                    .setNegativeButton("İptal", null)
+                                    .setNegativeButton(
+                                        "İptal",
+                                        null
+                                    )
                                     .show()
                             }
                         }
                         .addOnFailureListener { exception ->
-                            if (!isAdded) return@addOnFailureListener
 
-                            Toast.makeText(
-                                requireContext(),
-                                "Barkod kontrolü yapılamadı: ${exception.message}",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            isSaving = false
+                            saveButton.isEnabled = true
+
+                            if (!isAdded) {
+                                return@addOnFailureListener
+                            }
+
+                            showMessage(
+                                "Barkod kontrolü yapılamadı: ${exception.message}"
+                            )
                         }
                 }
             }
-
         }
     }
-    private fun showDatePicker(onDateSelected: (Long) -> Unit) {
 
+    private suspend fun uploadPhotoIfSelected(
+        productDocument: DocumentReference,
+        photoUri: Uri?
+    ) {
+        if (photoUri == null) return
+
+        val appContext = requireContext().applicationContext
+
+        val newImagePath =
+            SupabaseImageService.uploadImage(
+                context = appContext,
+                productId = productDocument.id,
+                imageUri = photoUri
+            )
+
+        try {
+            productDocument.update(
+                "imagePath",
+                newImagePath
+            ).await()
+
+        } catch (exception: Exception) {
+            // Firestore kaydı başarısızsa yeni yüklenen
+            // fotoğrafı temizlemeyi dene.
+            try {
+                SupabaseImageService.deleteImage(newImagePath)
+            } catch (_: Exception) {
+                // Temizleme başarısız olursa asıl hatayı koru.
+            }
+
+            throw exception
+        }
+
+        // Ürün düzenlenirken eski fotoğraf varsa
+        // yeni kayıt tamamlandıktan sonra temizle.
+        val oldPath = existingImagePath
+
+        if (
+            !oldPath.isNullOrBlank() &&
+            oldPath != newImagePath
+        ) {
+            try {
+                SupabaseImageService.deleteImage(oldPath)
+            } catch (_: Exception) {
+                // Eski dosya temizlenemese bile yeni
+                // fotoğraf kaydını başarısız sayma.
+            }
+        }
+
+        existingImagePath = newImagePath
+        selectedImageUri = null
+    }
+
+    private fun showMessage(message: String) {
+        if (!isAdded) return
+
+        Toast.makeText(
+            requireContext(),
+            message,
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    private fun formatDate(date: Long?): String? {
+        if (date == null) return null
+
+        return SimpleDateFormat(
+            "dd/MM/yyyy",
+            Locale.getDefault()
+        ).format(Date(date))
+    }
+
+    private fun showDatePicker(
+        onDateSelected: (Long) -> Unit
+    ) {
         val calendar = Calendar.getInstance()
-
-        val year = calendar.get(Calendar.YEAR)
-        val month = calendar.get(Calendar.MONTH)
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
 
         val datePickerDialog = DatePickerDialog(
             requireContext(),
-            { _, selectedYear, selectedMonth, selectedDay ->
+            { _, year, month, day ->
 
-                val selectedCalendar = Calendar.getInstance()
+                val selectedCalendar =
+                    Calendar.getInstance()
 
                 selectedCalendar.set(
-                    selectedYear,
-                    selectedMonth,
-                    selectedDay,
+                    year,
+                    month,
+                    day,
                     0,
                     0,
                     0
                 )
 
-                selectedCalendar.set(Calendar.MILLISECOND, 0)
+                selectedCalendar.set(
+                    Calendar.MILLISECOND,
+                    0
+                )
 
-                onDateSelected(selectedCalendar.timeInMillis)
+                onDateSelected(
+                    selectedCalendar.timeInMillis
+                )
             },
-            year,
-            month,
-            day
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
         )
 
         datePickerDialog.show()
     }
-
 }
