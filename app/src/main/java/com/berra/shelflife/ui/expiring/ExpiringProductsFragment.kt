@@ -1,27 +1,32 @@
+
 package com.berra.shelflife.ui.expiring
 
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.RadioGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
-import com.berra.shelflife.R
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.berra.shelflife.R
+import com.berra.shelflife.adapter.ExpiringProductsAdapter
+import com.berra.shelflife.model.ExpiringListItem
+import com.berra.shelflife.model.Product
+import com.berra.shelflife.repository.HouseholdRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
-import com.berra.shelflife.adapter.ExpiringProductsAdapter
-import com.berra.shelflife.model.ExpiringListItem
-import com.berra.shelflife.model.Product
-import android.widget.RadioGroup
 
 class ExpiringProductsFragment : Fragment() {
 
-    private lateinit var auth: FirebaseAuth
-    private lateinit var firestore: FirebaseFirestore
+    private val auth = FirebaseAuth.getInstance()
+    private val firestore = FirebaseFirestore.getInstance()
+    private val householdRepository = HouseholdRepository()
+
     private var productsListener: ListenerRegistration? = null
     private var allProducts = listOf<Product>()
 
@@ -43,9 +48,6 @@ class ExpiringProductsFragment : Fragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-        auth = FirebaseAuth.getInstance()
-        firestore = FirebaseFirestore.getInstance()
-
         val recyclerView =
             view.findViewById<RecyclerView>(
                 R.id.recyclerViewExpiringProducts
@@ -53,69 +55,148 @@ class ExpiringProductsFragment : Fragment() {
 
         recyclerView.layoutManager =
             LinearLayoutManager(requireContext())
+
         val radioGroupFilter =
             view.findViewById<RadioGroup>(
                 R.id.radioGroupFilter
             )
 
+        // Yeni ekran açıldığında önceki ürünleri gösterme.
+        allProducts = emptyList()
+        updateExpiringList(recyclerView, "ALL")
+
         radioGroupFilter.setOnCheckedChangeListener { _, checkedId ->
-
-            when (checkedId) {
-
-                R.id.radioAll -> {
-                    updateExpiringList(recyclerView, "ALL")
-                }
-
-                R.id.radioExpiring -> {
-                    updateExpiringList(recyclerView, "EXPIRING")
-                }
-
-                R.id.radioExpired -> {
-                    updateExpiringList(recyclerView, "EXPIRED")
-                }
-            }
+            updateExpiringList(
+                recyclerView,
+                getSelectedFilter(checkedId)
+            )
         }
 
-        val currentUser = auth.currentUser
+        val uid = auth.currentUser?.uid ?: return
 
-        if (currentUser == null) {
-            return
-        }
+        householdRepository.getMemberHouseholdId(
+            onSuccess = { householdId ->
 
-        val uid = currentUser.uid
-
-        productsListener = firestore
-            .collection("users")
-            .document(uid)
-            .collection("products")
-            .addSnapshotListener { querySnapshot, exception ->
-
-                if (exception != null) {
-                    return@addSnapshotListener
+                if (!isAdded ||
+                    this.view !== view ||
+                    auth.currentUser?.uid != uid
+                ) {
+                    return@getMemberHouseholdId
                 }
 
-                if (querySnapshot != null) {
+                productsListener?.remove()
+                productsListener = null
 
-                    allProducts = querySnapshot.documents.mapNotNull { document ->
-                        document.toObject(Product::class.java)
+                // Ortak ev üyesiyse ortak ürünleri,
+                // değilse kişisel ürünleri kullan.
+                val productsCollection = if (householdId != null) {
+                    firestore.collection("households")
+                        .document(householdId)
+                        .collection("products")
+                } else {
+                    firestore.collection("users")
+                        .document(uid)
+                        .collection("products")
+                }
+
+                productsListener =
+                    productsCollection.addSnapshotListener {
+                            querySnapshot, exception ->
+
+                        if (!isAdded ||
+                            this.view !== view ||
+                            auth.currentUser?.uid != uid
+                        ) {
+                            return@addSnapshotListener
+                        }
+
+                        if (exception != null) {
+                            allProducts = emptyList()
+
+                            updateExpiringList(
+                                recyclerView,
+                                getSelectedFilter(
+                                    radioGroupFilter.checkedRadioButtonId
+                                )
+                            )
+
+                            Toast.makeText(
+                                requireContext(),
+                                "Ürünler yüklenemedi: ${exception.message}",
+                                Toast.LENGTH_LONG
+                            ).show()
+
+                            return@addSnapshotListener
+                        }
+
+                        if (querySnapshot == null) {
+                            return@addSnapshotListener
+                        }
+
+                        allProducts =
+                            querySnapshot.documents.mapNotNull { document ->
+                                document.toObject(Product::class.java)
+                            }
+
+                        // Kullanıcının seçtiği filtreyi koru.
+                        updateExpiringList(
+                            recyclerView,
+                            getSelectedFilter(
+                                radioGroupFilter.checkedRadioButtonId
+                            )
+                        )
                     }
+            },
+            onError = { message ->
 
-                    updateExpiringList(recyclerView, "ALL")
-
+                if (!isAdded ||
+                    this.view !== view ||
+                    auth.currentUser?.uid != uid
+                ) {
+                    return@getMemberHouseholdId
                 }
+
+                // Üyelik sorgusu başarısızsa
+                // kişisel ürünlere geçiş yapma.
+                productsListener?.remove()
+                productsListener = null
+
+                allProducts = emptyList()
+
+                updateExpiringList(
+                    recyclerView,
+                    getSelectedFilter(
+                        radioGroupFilter.checkedRadioButtonId
+                    )
+                )
+
+                Toast.makeText(
+                    requireContext(),
+                    "Ortak ev kontrolü başarısız: $message",
+                    Toast.LENGTH_LONG
+                ).show()
             }
+        )
+    }
+
+    private fun getSelectedFilter(checkedId: Int): String {
+        return when (checkedId) {
+            R.id.radioExpiring -> "EXPIRING"
+            R.id.radioExpired -> "EXPIRED"
+            else -> "ALL"
+        }
     }
 
     private fun updateExpiringList(
         recyclerView: RecyclerView,
         filter: String
     ) {
-        val calendar = Calendar.getInstance()
-
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
 
         val today = calendar.timeInMillis
 
@@ -126,7 +207,13 @@ class ExpiringProductsFragment : Fragment() {
         val eightToThirtyDaysProducts = mutableListOf<Product>()
 
         for (product in allProducts) {
-            if (product.consumedAt != null) continue
+
+            // Tüketilmiş ve israf edilmiş ürünleri gösterme.
+            if (product.consumedAt != null ||
+                product.wastedAt != null
+            ) {
+                continue
+            }
 
             val daysDifference = TimeUnit.MILLISECONDS.toDays(
                 product.expiryDate - today
@@ -161,7 +248,6 @@ class ExpiringProductsFragment : Fragment() {
             (filter == "ALL" || filter == "EXPIRED") &&
             expiredProducts.isNotEmpty()
         ) {
-
             listItems.add(
                 ExpiringListItem.Header("Süresi Geçen")
             )
@@ -177,7 +263,6 @@ class ExpiringProductsFragment : Fragment() {
             (filter == "ALL" || filter == "EXPIRING") &&
             todayProducts.isNotEmpty()
         ) {
-
             listItems.add(
                 ExpiringListItem.Header("Bugün")
             )
@@ -193,7 +278,6 @@ class ExpiringProductsFragment : Fragment() {
             (filter == "ALL" || filter == "EXPIRING") &&
             oneToThreeDaysProducts.isNotEmpty()
         ) {
-
             listItems.add(
                 ExpiringListItem.Header("1–3 Gün")
             )
@@ -209,7 +293,6 @@ class ExpiringProductsFragment : Fragment() {
             (filter == "ALL" || filter == "EXPIRING") &&
             fourToSevenDaysProducts.isNotEmpty()
         ) {
-
             listItems.add(
                 ExpiringListItem.Header("4–7 Gün")
             )
@@ -225,7 +308,6 @@ class ExpiringProductsFragment : Fragment() {
             (filter == "ALL" || filter == "EXPIRING") &&
             eightToThirtyDaysProducts.isNotEmpty()
         ) {
-
             listItems.add(
                 ExpiringListItem.Header("8–30 Gün")
             )
@@ -239,13 +321,12 @@ class ExpiringProductsFragment : Fragment() {
 
         recyclerView.adapter =
             ExpiringProductsAdapter(listItems)
-
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
-
         productsListener?.remove()
         productsListener = null
+        allProducts = emptyList()
+        super.onDestroyView()
     }
 }

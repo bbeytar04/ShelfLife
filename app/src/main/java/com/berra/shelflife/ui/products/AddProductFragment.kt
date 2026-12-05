@@ -18,12 +18,15 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import coil.load
 import com.berra.shelflife.R
 import com.berra.shelflife.model.Product
 import com.berra.shelflife.model.ProductCategory
 import com.berra.shelflife.model.ProductLocation
 import com.berra.shelflife.network.SupabaseImageService
+import com.berra.shelflife.repository.HouseholdRepository
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -33,10 +36,12 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import coil.load
 
 class AddProductFragment : Fragment() {
 
+    private val householdRepository = HouseholdRepository()
+
+    private var activeProductsCollection: CollectionReference? = null
     private var editingProductId: String? = null
 
     private var purchaseDate: Long? = null
@@ -90,6 +95,25 @@ class AddProductFragment : Fragment() {
         auth = FirebaseAuth.getInstance()
         firestore = FirebaseFirestore.getInstance()
 
+        saveButton = view.findViewById(R.id.buttonSave)
+        saveButton.isEnabled = false
+
+        resolveProductsCollection(
+            onSuccess = { collection ->
+                if (isAdded && this.view != null) {
+                    activeProductsCollection = collection
+                    saveButton.isEnabled = true
+                }
+            },
+            onError = { message ->
+                if (isAdded && this.view != null) {
+                    showMessage(
+                        "Ürün koleksiyonu belirlenemedi: $message"
+                    )
+                }
+            }
+        )
+
         val categorySpinner =
             view.findViewById<Spinner>(R.id.spinnerCategory)
 
@@ -116,9 +140,6 @@ class AddProductFragment : Fragment() {
 
         val notesEditText =
             view.findViewById<EditText>(R.id.editTextNotes)
-
-        saveButton =
-            view.findViewById(R.id.buttonSave)
 
         val scanBarcodeButton =
             view.findViewById<Button>(R.id.buttonScanBarcode)
@@ -171,106 +192,119 @@ class AddProductFragment : Fragment() {
 
             saveButton.text = "Değişiklikleri Kaydet"
 
-            firestore.collection("users")
-                .document(uid)
-                .collection("products")
-                .document(idToEdit)
-                .get()
-                .addOnSuccessListener { document ->
+            resolveProductsCollection(
+                onSuccess = { productsCollection ->
+                    productsCollection
+                        .document(idToEdit)
+                        .get()
+                        .addOnSuccessListener { document ->
 
-                    if (!isAdded) {
-                        return@addOnSuccessListener
-                    }
+                            if (!isAdded) {
+                                return@addOnSuccessListener
+                            }
 
-                    val product =
-                        document.toObject(Product::class.java)
+                            val product =
+                                document.toObject(Product::class.java)
 
-                    if (product != null) {
+                            if (product != null) {
 
-                        productNameEditText.setText(product.name)
+                                productNameEditText.setText(
+                                    product.name
+                                )
 
-                        barcodeEditText.setText(
-                            product.barcode ?: ""
-                        )
+                                barcodeEditText.setText(
+                                    product.barcode ?: ""
+                                )
 
-                        quantityEditText.setText(
-                            product.quantity.toString()
-                        )
+                                quantityEditText.setText(
+                                    product.quantity.toString()
+                                )
 
-                        notesEditText.setText(product.notes)
+                                notesEditText.setText(
+                                    product.notes
+                                )
 
-                        existingImagePath = product.imagePath
+                                existingImagePath = product.imagePath
 
+                                val savedImagePath = existingImagePath
+                                    ?.takeIf { it.isNotBlank() }
 
-                        val savedImagePath = existingImagePath
-                            ?.takeIf { it.isNotBlank() }
+                                if (savedImagePath != null) {
 
-                        if (savedImagePath != null) {
-                            viewLifecycleOwner.lifecycleScope.launch {
-                                try {
-                                    val imageUrl =
-                                        SupabaseImageService.getImageUrl(savedImagePath)
+                                    viewLifecycleOwner.lifecycleScope.launch {
+                                        try {
+                                            val imageUrl =
+                                                SupabaseImageService.getImageUrl(
+                                                    savedImagePath
+                                                )
 
-                                    // Kullanıcı bu sırada yeni fotoğraf seçmişse
-                                    // kayıtlı fotoğraf onun üzerine yazılmasın.
-                                    if (selectedImageUri == null) {
-                                        imagePreview.visibility = View.VISIBLE
+                                            if (selectedImageUri == null) {
+                                                imagePreview.visibility =
+                                                    View.VISIBLE
 
-                                        imagePreview.load(imageUrl) {
-                                            crossfade(true)
+                                                imagePreview.load(imageUrl) {
+                                                    crossfade(true)
+                                                }
+                                            }
+
+                                        } catch (exception: Exception) {
+                                            android.util.Log.e(
+                                                "AddProductFragment",
+                                                "Mevcut ürün fotoğrafı gösterilemedi",
+                                                exception
+                                            )
                                         }
                                     }
-
-                                } catch (exception: Exception) {
-                                    android.util.Log.e(
-                                        "AddProductFragment",
-                                        "Mevcut ürün fotoğrafı gösterilemedi",
-                                        exception
-                                    )
                                 }
+
+                                categorySpinner.setSelection(
+                                    ProductCategory.entries
+                                        .indexOf(product.category)
+                                        .coerceAtLeast(0)
+                                )
+
+                                locationSpinner.setSelection(
+                                    ProductLocation.entries
+                                        .indexOf(product.location)
+                                        .coerceAtLeast(0)
+                                )
+
+                                purchaseDate = product.purchaseDate
+                                expiryDate = product.expiryDate
+                                openedDate = product.openedDate
+
+                                purchaseDateButton.text =
+                                    formatDate(purchaseDate)
+                                        ?: "Satın Alma Tarihi Seç"
+
+                                expiryDateButton.text =
+                                    formatDate(expiryDate)
+                                        ?: "Son Kullanma Tarihi Seç"
+
+                                openedDateButton.text =
+                                    formatDate(openedDate)
+                                        ?: "Açılma Tarihi Seç (İsteğe Bağlı)"
                             }
                         }
+                        .addOnFailureListener { exception ->
 
+                            if (!isAdded) {
+                                return@addOnFailureListener
+                            }
 
-                        categorySpinner.setSelection(
-                            ProductCategory.entries
-                                .indexOf(product.category)
-                                .coerceAtLeast(0)
+                            showMessage(
+                                "Ürün bilgileri yüklenemedi: ${exception.message}"
+                            )
+                        }
+                },
+                onError = { message ->
+                    if (isAdded) {
+                        showMessage(
+                            "Ürün koleksiyonu belirlenemedi: $message"
                         )
-
-                        locationSpinner.setSelection(
-                            ProductLocation.entries
-                                .indexOf(product.location)
-                                .coerceAtLeast(0)
-                        )
-
-                        purchaseDate = product.purchaseDate
-                        expiryDate = product.expiryDate
-                        openedDate = product.openedDate
-
-                        purchaseDateButton.text =
-                            formatDate(purchaseDate)
-                                ?: "Satın Alma Tarihi Seç"
-
-                        expiryDateButton.text =
-                            formatDate(expiryDate)
-                                ?: "Son Kullanma Tarihi Seç"
-
-                        openedDateButton.text =
-                            formatDate(openedDate)
-                                ?: "Açılma Tarihi Seç (İsteğe Bağlı)"
                     }
                 }
-                .addOnFailureListener { exception ->
-
-                    if (!isAdded) {
-                        return@addOnFailureListener
-                    }
-
-                    showMessage(
-                        "Ürün bilgileri yüklenemedi: ${exception.message}"
-                    )
-                }
+            )
         }
 
         scanBarcodeButton.setOnClickListener {
@@ -280,7 +314,6 @@ class AddProductFragment : Fragment() {
         }
 
         purchaseDateButton.setOnClickListener {
-
             showDatePicker { selectedDate ->
                 purchaseDate = selectedDate
 
@@ -291,7 +324,6 @@ class AddProductFragment : Fragment() {
         }
 
         expiryDateButton.setOnClickListener {
-
             showDatePicker { selectedDate ->
                 expiryDate = selectedDate
 
@@ -302,7 +334,6 @@ class AddProductFragment : Fragment() {
         }
 
         openedDateButton.setOnClickListener {
-
             showDatePicker { selectedDate ->
                 openedDate = selectedDate
 
@@ -330,14 +361,18 @@ class AddProductFragment : Fragment() {
             val selectedExpiryDate = expiryDate
 
             if (selectedExpiryDate == null) {
-                showMessage("Son kullanma tarihi seçmelisiniz")
+                showMessage(
+                    "Son kullanma tarihi seçmelisiniz"
+                )
                 return@setOnClickListener
             }
 
             val currentUser = auth.currentUser
 
             if (currentUser == null) {
-                showMessage("Kullanıcı oturumu bulunamadı")
+                showMessage(
+                    "Kullanıcı oturumu bulunamadı"
+                )
                 return@setOnClickListener
             }
 
@@ -361,10 +396,14 @@ class AddProductFragment : Fragment() {
                     .trim()
                     .ifEmpty { null }
 
-            val productsCollection =
-                firestore.collection("users")
-                    .document(currentUid)
-                    .collection("products")
+            val productsCollection = activeProductsCollection
+
+            if (productsCollection == null) {
+                showMessage(
+                    "Ürün koleksiyonu henüz hazır değil."
+                )
+                return@setOnClickListener
+            }
 
             val productDocument =
                 editingProductId?.let { id ->
@@ -399,7 +438,10 @@ class AddProductFragment : Fragment() {
                             selectedPhoto
                         )
 
-                        showMessage("Ürün başarıyla güncellendi")
+                        showMessage(
+                            "Ürün başarıyla güncellendi"
+                        )
+
                         findNavController().popBackStack()
 
                     } catch (exception: Exception) {
@@ -436,11 +478,8 @@ class AddProductFragment : Fragment() {
 
                     viewLifecycleOwner.lifecycleScope.launch {
                         try {
-                            // 1. Ürün Firestore'a kaydedilir.
                             productDocument.set(product).await()
 
-                            // 2. Fotoğraf Supabase'e yüklenir.
-                            // 3. imagePath Firestore'a yazılır.
                             uploadPhotoIfSelected(
                                 productDocument,
                                 selectedPhoto
@@ -498,7 +537,9 @@ class AddProductFragment : Fragment() {
                                 AlertDialog.Builder(
                                     requireContext()
                                 )
-                                    .setTitle("Ürün zaten kayıtlı")
+                                    .setTitle(
+                                        "Ürün zaten kayıtlı"
+                                    )
                                     .setMessage(
                                         "Bu ürün zaten kayıtlı. Miktarı artırmak ister misiniz?"
                                     )
@@ -572,11 +613,21 @@ class AddProductFragment : Fragment() {
 
         val appContext = requireContext().applicationContext
 
+        // Ürün ortak evdeyse ev kimliğini belirle.
+        // Kişisel üründe householdId null kalır.
+        val householdId =
+            productDocument.parent.parent
+                ?.takeIf {
+                    it.parent.id == "households"
+                }
+                ?.id
+
         val newImagePath =
             SupabaseImageService.uploadImage(
                 context = appContext,
                 productId = productDocument.id,
-                imageUri = photoUri
+                imageUri = photoUri,
+                householdId = householdId
             )
 
         try {
@@ -586,19 +637,18 @@ class AddProductFragment : Fragment() {
             ).await()
 
         } catch (exception: Exception) {
-            // Firestore kaydı başarısızsa yeni yüklenen
-            // fotoğrafı temizlemeyi dene.
+
             try {
-                SupabaseImageService.deleteImage(newImagePath)
+                SupabaseImageService.deleteImage(
+                    newImagePath
+                )
             } catch (_: Exception) {
-                // Temizleme başarısız olursa asıl hatayı koru.
+                // Asıl hatayı koru.
             }
 
             throw exception
         }
 
-        // Ürün düzenlenirken eski fotoğraf varsa
-        // yeni kayıt tamamlandıktan sonra temizle.
         val oldPath = existingImagePath
 
         if (
@@ -606,15 +656,52 @@ class AddProductFragment : Fragment() {
             oldPath != newImagePath
         ) {
             try {
-                SupabaseImageService.deleteImage(oldPath)
+                SupabaseImageService.deleteImage(
+                    oldPath
+                )
             } catch (_: Exception) {
-                // Eski dosya temizlenemese bile yeni
-                // fotoğraf kaydını başarısız sayma.
+                // Eski fotoğraf silinemese de
+                // yeni kayıt geçerli kalır.
             }
         }
 
         existingImagePath = newImagePath
         selectedImageUri = null
+    }
+
+    private fun resolveProductsCollection(
+        onSuccess: (CollectionReference) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+
+        if (uid == null) {
+            onError(
+                "Kullanıcı oturumu bulunamadı."
+            )
+            return
+        }
+
+        householdRepository.getMemberHouseholdId(
+            onSuccess = { householdId ->
+
+                val collection =
+                    if (householdId != null) {
+                        firestore.collection("households")
+                            .document(householdId)
+                            .collection("products")
+                    } else {
+                        firestore.collection("users")
+                            .document(uid)
+                            .collection("products")
+                    }
+
+                onSuccess(collection)
+            },
+            onError = { message ->
+                onError(message)
+            }
+        )
     }
 
     private fun showMessage(message: String) {

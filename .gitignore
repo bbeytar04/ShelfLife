@@ -25,3 +25,17 @@ local.properties
 *.env
 *.env.*
 /app/build/
+
+# Firebase emulator data and backups
+/emulator-data/
+/emulator-data-backup/
+/emulator-data-backup-safe/
+
+# Firebase debug logs
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Local AI assistant files
+/.agents/
+/skills-lock.json

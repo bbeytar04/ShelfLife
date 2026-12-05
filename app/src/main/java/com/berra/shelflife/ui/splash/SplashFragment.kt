@@ -32,6 +32,7 @@ class SplashFragment : Fragment() {
 
         auth = FirebaseAuth.getInstance()
 
+
         if (auth.currentUser != null) {
             findNavController().navigate(
                 R.id.action_splashFragment_to_homeFragment

@@ -52,6 +52,7 @@
         <action
             android:id="@+id/action_homeFragment_to_profileFragment"
             app:destination="@id/profileFragment" />
+
     </fragment>
     <fragment
         android:id="@+id/productListFragment"
@@ -106,9 +107,54 @@
         android:name="com.berra.shelflife.ui.expiring.ExpiringProductsFragment"
         android:label="fragment_expiring_products"
         tools:layout="@layout/fragment_expiring_products" />
+
     <fragment
         android:id="@+id/profileFragment"
         android:name="com.berra.shelflife.ui.profile.ProfileFragment"
         android:label="fragment_profile"
-        tools:layout="@layout/fragment_profile" />
+        tools:layout="@layout/fragment_profile">
+
+        <action
+            android:id="@+id/action_profileFragment_to_createHouseholdFragment"
+            app:destination="@id/createHouseholdFragment" />
+
+        <action
+            android:id="@+id/action_profileFragment_to_joinHouseholdFragment"
+            app:destination="@id/joinHouseholdFragment" />
+
+        <action
+            android:id="@+id/action_profileFragment_to_loginFragment"
+            app:destination="@id/loginFragment"
+            app:popUpTo="@id/nav_graph"
+            app:popUpToInclusive="true" />
+
+        <action
+            android:id="@+id/action_profileFragment_to_pendingJoinRequestsFragment"
+            app:destination="@id/pendingJoinRequestsFragment" />
+
+    </fragment>
+
+
+    <fragment
+        android:id="@+id/createHouseholdFragment"
+        android:name="com.berra.shelflife.ui.household.CreateHouseholdFragment"
+        android:label="Ortak Ev Oluştur"
+        tools:layout="@layout/fragment_create_household" />
+
+
+    <fragment
+        android:id="@+id/joinHouseholdFragment"
+        android:name="com.berra.shelflife.ui.household.JoinHouseholdFragment"
+        android:label="Ortak Eve Katıl"
+        tools:layout="@layout/fragment_join_household" />
+
+
+    <fragment
+        android:id="@+id/pendingJoinRequestsFragment"
+        android:name="com.berra.shelflife.ui.household.PendingJoinRequestsFragment"
+        android:label="Katılma İstekleri"
+        tools:layout="@layout/fragment_pending_join_requests" />
+
+
+
 </navigation>

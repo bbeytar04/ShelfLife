@@ -1,59 +1,111 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+
+<ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:fillViewport="true">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Profil"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="32dp" />
+        android:orientation="vertical"
+        android:padding="24dp">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Bildirim Ayarları"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="12dp" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Son kullanma tarihinden kaç gün önce bildirim almak istersiniz?"
-        android:textSize="14sp"
-        android:layout_marginBottom="16dp" />
-
-    <RadioGroup
-        android:id="@+id/radioGroupNotificationDays"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <RadioButton
-            android:id="@+id/radio1Day"
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="1 gün önce" />
+            android:text="Profil"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="32dp" />
 
-        <RadioButton
-            android:id="@+id/radio3Days"
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="3 gün önce"/>
+            android:text="Bildirim Ayarları"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="12dp" />
 
-
-        <RadioButton
-            android:id="@+id/radio7Days"
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="7 gün önce" />
+            android:text="Son kullanma tarihinden kaç gün önce bildirim almak istersiniz?"
+            android:textSize="14sp"
+            android:layout_marginBottom="16dp" />
 
-    </RadioGroup>
+        <RadioGroup
+            android:id="@+id/radioGroupNotificationDays"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-</LinearLayout>
+            <RadioButton
+                android:id="@+id/radio1Day"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="1 gün önce" />
+
+            <RadioButton
+                android:id="@+id/radio3Days"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="3 gün önce" />
+
+            <RadioButton
+                android:id="@+id/radio7Days"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="7 gün önce" />
+
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:layout_marginBottom="16dp"
+            android:text="Ortak Ev Yönetimi"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/buttonGoToCreateHousehold"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Ortak Ev Oluştur" />
+
+        <Button
+            android:id="@+id/buttonGoToJoinHousehold"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Ortak Eve Katıl" />
+
+        <Button
+            android:id="@+id/buttonPendingJoinRequests"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Katılma İstekleri" />
+
+        <!-- YENİ: Normal üyenin ortak evden ayrılması -->
+        <Button
+            android:id="@+id/buttonLeaveHousehold"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Ortak Evden Ayrıl"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/buttonLogout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:text="Çıkış Yap" />
+
+    </LinearLayout>
+
+</ScrollView>

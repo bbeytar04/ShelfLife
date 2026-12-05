@@ -25,6 +25,24 @@ android {
         buildConfig = true
     }
 
+    buildTypes {
+        getByName("debug") {
+            buildConfigField(
+                "boolean",
+                "USE_FIREBASE_EMULATOR",
+                "false"
+            )
+        }
+
+        getByName("release") {
+            buildConfigField(
+                "boolean",
+                "USE_FIREBASE_EMULATOR",
+                "false"
+            )
+        }
+    }
+
     defaultConfig {
         applicationId = "com.berra.shelflife"
         minSdk = 26
@@ -48,7 +66,21 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField(
+                "boolean",
+                "USE_FIREBASE_EMULATOR",
+                "false"
+            )
+        }
+
         release {
+            buildConfigField(
+                "boolean",
+                "USE_FIREBASE_EMULATOR",
+                "false"
+            )
+
             optimization {
                 enable = false
             }
@@ -73,6 +105,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation("com.google.firebase:firebase-functions")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)

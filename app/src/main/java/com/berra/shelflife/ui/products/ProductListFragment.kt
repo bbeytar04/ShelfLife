@@ -40,6 +40,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import com.berra.shelflife.repository.HouseholdRepository
+import com.google.firebase.firestore.CollectionReference
 
 
 class ProductListFragment : Fragment() {
@@ -47,6 +49,9 @@ class ProductListFragment : Fragment() {
     private lateinit var auth: FirebaseAuth
     private lateinit var firestore: FirebaseFirestore
     private var productsListener: ListenerRegistration? = null
+    private val householdRepository = HouseholdRepository()
+    private var activeProductsCollection: CollectionReference? = null
+    private var activeProductsCacheKey: String? = null
     private var allProducts = listOf<Product>()
      private var selectedProductStatus = "ACTIVE"
 
@@ -386,104 +391,170 @@ class ProductListFragment : Fragment() {
             return
         }
 
+
         val uid = currentUser.uid
 
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            val database = AppDatabase.getDatabase(requireContext())
-            val cachedProducts = database.productDao()
-                .getProductsByUser(uid)
-
-
-            if (!hasReceivedServerData && view != null) {
-                allProducts = cachedProducts.map { it.toProduct() }
-
-                if (cachedProducts.isNotEmpty()) {
-                    isShowingCachedProducts = true
-
-                    textConnectionWarning.visibility =
-                        if (!isInternetAvailable()) View.VISIBLE else View.GONE
-                }
-
-                Log.d(
-                    "ShelfLifeRoom",
-                    "Room'dan ${allProducts.size} ürün okundu"
-                )
-
-                updateProductList()
-            }
-
-
-        }
-
-        productsListener = firestore
-            .collection("users")
-            .document(uid)
-            .collection("products")
-            .addSnapshotListener { querySnapshot, exception ->
-
-                if (exception != null) {
-                    progressBarProducts.visibility = View.GONE
-
-                    layoutProductsError.visibility = View.VISIBLE
-                    recyclerView.visibility = View.GONE
-                    layoutEmptyProducts.visibility = View.GONE
-                    textConnectionWarning.visibility = View.GONE
-
-                    Log.e("ShelfLifeFirestore", "Ürünler yüklenemedi", exception)
-
-                    Toast.makeText(
-                        requireContext(),
-                        "Ürünler yüklenemedi. Lütfen tekrar deneyin.",
-                        Toast.LENGTH_LONG
-                    ).show()
-
-                    return@addSnapshotListener
-                }
-
-
-
-                if (querySnapshot != null) {
-
-                    val firestoreProducts = querySnapshot.documents.mapNotNull { document ->
-                        document.toObject(Product::class.java)
-                    }
-
-                    allProducts = firestoreProducts
-
-                    progressBarProducts.visibility = View.GONE
-                    layoutProductsError.visibility = View.GONE
-
-                    updateProductList()
-
-
-                    isShowingCachedProducts = querySnapshot.metadata.isFromCache
-
-                    textConnectionWarning.visibility =
-                        if (!isInternetAvailable() && isShowingCachedProducts) {
-                            View.VISIBLE
-                        } else {
-                            View.GONE
-                        }
-
-
-                    if (!querySnapshot.metadata.isFromCache) {
-                        hasReceivedServerData = true
-
-                        val productsToSave = firestoreProducts.map { it.toEntity() }
-
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            val database = AppDatabase.getDatabase(requireContext())
-                            val productDao = database.productDao()
-
-                            productDao.replaceProductsForUser(uid, productsToSave)
-                        }
-                    }
-                }
-
-
-            }
+        startProductsLoading(uid)
     }
+
+    private fun startProductsLoading(uid: String) {
+        productsListener?.remove()
+        productsListener = null
+
+        activeProductsCollection = null
+        activeProductsCacheKey = null
+        allProducts = emptyList()
+        hasReceivedServerData = false
+        isShowingCachedProducts = false
+
+        progressBarProducts.visibility = View.VISIBLE
+        layoutProductsError.visibility = View.GONE
+        recyclerView.visibility = View.GONE
+        layoutEmptyProducts.visibility = View.GONE
+        textConnectionWarning.visibility = View.GONE
+
+        resolveProductsCollection(
+            onSuccess = { collection ->
+                if (!isAdded || view == null ||
+                    auth.currentUser?.uid != uid
+                ) {
+                    return@resolveProductsCollection
+                }
+
+                activeProductsCollection = collection
+                activeProductsCacheKey = collection.path
+
+                val isPersonal =
+                    collection.path == "users/$uid/products"
+
+                if (isPersonal) {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val cachedProducts =
+                            AppDatabase.getDatabase(requireContext())
+                                .productDao()
+                                .getProductsByUser(uid)
+
+                        if (isAdded &&
+                            view != null &&
+                            !hasReceivedServerData &&
+                            activeProductsCollection?.path == collection.path &&
+                            allProducts.isEmpty()
+                        ) {
+                            allProducts = cachedProducts.map {
+                                it.toProduct()
+                            }
+
+                            if (cachedProducts.isNotEmpty()) {
+                                isShowingCachedProducts = true
+
+                                textConnectionWarning.visibility =
+                                    if (!isInternetAvailable()) {
+                                        View.VISIBLE
+                                    } else {
+                                        View.GONE
+                                    }
+
+                                progressBarProducts.visibility = View.GONE
+                                updateProductList()
+                            }
+                        }
+                    }
+                }
+
+                productsListener =
+                    collection.addSnapshotListener { snapshot, exception ->
+
+                        if (!isAdded ||
+                            view == null ||
+                            activeProductsCollection?.path != collection.path
+                        ) {
+                            return@addSnapshotListener
+                        }
+
+                        if (exception != null) {
+                            progressBarProducts.visibility = View.GONE
+                            layoutProductsError.visibility = View.VISIBLE
+                            recyclerView.visibility = View.GONE
+                            layoutEmptyProducts.visibility = View.GONE
+                            textConnectionWarning.visibility = View.GONE
+
+                            Log.e(
+                                "ShelfLifeFirestore",
+                                "Ürünler yüklenemedi",
+                                exception
+                            )
+
+                            return@addSnapshotListener
+                        }
+
+                        if (snapshot != null) {
+                            val firestoreProducts =
+                                snapshot.documents.mapNotNull {
+                                    it.toObject(Product::class.java)
+                                }
+
+                            allProducts = firestoreProducts
+
+                            progressBarProducts.visibility = View.GONE
+                            layoutProductsError.visibility = View.GONE
+
+                            isShowingCachedProducts =
+                                snapshot.metadata.isFromCache
+
+                            textConnectionWarning.visibility =
+                                if (!isInternetAvailable() &&
+                                    isShowingCachedProducts
+                                ) {
+                                    View.VISIBLE
+                                } else {
+                                    View.GONE
+                                }
+
+                            if (!snapshot.metadata.isFromCache) {
+                                hasReceivedServerData = true
+
+                                if (isPersonal) {
+                                    val productsToSave =
+                                        firestoreProducts.map {
+                                            it.toEntity()
+                                        }
+
+                                    viewLifecycleOwner.lifecycleScope.launch {
+                                        AppDatabase
+                                            .getDatabase(requireContext())
+                                            .productDao()
+                                            .replaceProductsForUser(
+                                                uid,
+                                                productsToSave
+                                            )
+                                    }
+                                }
+                            }
+
+                            updateProductList()
+                        }
+                    }
+            },
+            onError = { message ->
+                if (!isAdded || view == null) {
+                    return@resolveProductsCollection
+                }
+
+                progressBarProducts.visibility = View.GONE
+                layoutProductsError.visibility = View.VISIBLE
+                recyclerView.visibility = View.GONE
+                layoutEmptyProducts.visibility = View.GONE
+                textConnectionWarning.visibility = View.GONE
+
+                Toast.makeText(
+                    requireContext(),
+                    "Üyelik kontrolü başarısız: $message",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        )
+    }
+
 
     private fun updateProductList() {
 
@@ -610,45 +681,50 @@ class ProductListFragment : Fragment() {
         )
     }
 
-    private fun retryLoadingProducts() {
+    private fun resolveProductsCollection(
+        onSuccess: (CollectionReference) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
 
-        val uid = auth.currentUser?.uid ?: return
+        if (uid == null) {
+            onError("Kullanıcı oturumu bulunamadı.")
+            return
+        }
 
-        firestore.collection("users")
-            .document(uid)
-            .collection("products")
-            .get()
-            .addOnSuccessListener { querySnapshot ->
-                if (!isAdded || view == null) return@addOnSuccessListener
+        householdRepository.getMemberHouseholdId(
+            onSuccess = { householdId ->
 
-                allProducts = querySnapshot.documents.mapNotNull {
-                    it.toObject(Product::class.java)
+                val collection = if (householdId != null) {
+                    firestore.collection("households")
+                        .document(householdId)
+                        .collection("products")
+                } else {
+                    firestore.collection("users")
+                        .document(uid)
+                        .collection("products")
                 }
 
-                progressBarProducts.visibility = View.GONE
-                layoutProductsError.visibility = View.GONE
-
-                updateProductList()
-
+                onSuccess(collection)
+            },
+            onError = { message ->
+                onError(message)
             }
-            .addOnFailureListener { exception ->
-                if (!isAdded || view == null) return@addOnFailureListener
+        )
+    }
 
-                progressBarProducts.visibility = View.GONE
-                layoutProductsError.visibility = View.VISIBLE
-
-                recyclerView.visibility = View.GONE
-                layoutEmptyProducts.visibility = View.GONE
-                textConnectionWarning.visibility = View.GONE
-
-                Log.e("ShelfLifeFirestore", "Yeniden yükleme başarısız", exception)
-            }
+    private fun retryLoadingProducts() {
+        val uid = auth.currentUser?.uid ?: return
+        startProductsLoading(uid)
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
-
         productsListener?.remove()
         productsListener = null
+        activeProductsCollection = null
+        activeProductsCacheKey = null
+
+        super.onDestroyView()
     }
+
 }

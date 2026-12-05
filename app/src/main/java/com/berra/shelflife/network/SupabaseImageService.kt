@@ -87,6 +87,7 @@ object SupabaseImageService {
             }
 
             response
+
         } finally {
             connection.disconnect()
         }
@@ -95,7 +96,8 @@ object SupabaseImageService {
     suspend fun uploadImage(
         context: Context,
         productId: String,
-        imageUri: Uri
+        imageUri: Uri,
+        householdId: String? = null
     ): String = withContext(Dispatchers.IO) {
 
         val mimeType = when (
@@ -113,12 +115,6 @@ object SupabaseImageService {
             context.contentResolver.openInputStream(imageUri)
                 ?.use { input ->
                     val bytes = input.readBytes()
-
-                    if (bytes.size > MAX_IMAGE_SIZE) {
-                        throw IllegalArgumentException(
-                            "Fotoğraf en fazla 2 MB olabilir"
-                        )
-                    }
 
                     if (bytes.size > MAX_IMAGE_SIZE) {
                         throw IllegalArgumentException(
@@ -147,6 +143,10 @@ object SupabaseImageService {
             put("productId", productId)
             put("imageBase64", base64Image)
             put("mimeType", mimeType)
+
+            if (householdId != null) {
+                put("householdId", householdId)
+            }
         }
 
         val response = sendRequest(

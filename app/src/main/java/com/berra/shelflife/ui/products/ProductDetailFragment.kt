@@ -26,6 +26,7 @@ import com.berra.shelflife.network.SupabaseImageService
 import kotlinx.coroutines.launch
 
 import kotlinx.coroutines.tasks.await
+import com.berra.shelflife.repository.HouseholdRepository
 
 
 
@@ -35,6 +36,7 @@ class ProductDetailFragment : Fragment() {
 
     private val auth = FirebaseAuth.getInstance()
     private val firestore = FirebaseFirestore.getInstance()
+    private val householdRepository = HouseholdRepository()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -138,13 +140,35 @@ class ProductDetailFragment : Fragment() {
             return
         }
 
-        val productDocument = firestore
-            .collection("users")
-            .document(uid)
-            .collection("products")
-            .document(id)
 
         consumedButton.isEnabled = false
+        wastedButton.isEnabled = false
+        editButton.isEnabled = false
+        deleteButton.isEnabled = false
+
+        householdRepository.getMemberHouseholdId(
+            onSuccess = { householdId ->
+                if (!isAdded || this.view == null ||
+                    auth.currentUser?.uid != uid
+                ) {
+                    return@getMemberHouseholdId
+                }
+
+                val productsCollection = if (householdId != null) {
+                    firestore.collection("households")
+                        .document(householdId)
+                        .collection("products")
+                } else {
+                    firestore.collection("users")
+                        .document(uid)
+                        .collection("products")
+                }
+
+                val productDocument = productsCollection.document(id)
+
+
+
+                consumedButton.isEnabled = false
         wastedButton.isEnabled = false
 
         productDocument.get()
@@ -166,6 +190,9 @@ class ProductDetailFragment : Fragment() {
                     ).show()
                     return@addOnSuccessListener
                 }
+
+                editButton.isEnabled = true
+                deleteButton.isEnabled = true
 
 
                 productImageView.visibility = View.GONE
@@ -423,10 +450,23 @@ class ProductDetailFragment : Fragment() {
                         Toast.LENGTH_LONG
                     ).show()
                 }
+
+        }
+    },
+    onError = { message ->
+        if (isAdded && this.view != null) {
+            Toast.makeText(
+                requireContext(),
+                "Üyelik kontrolü başarısız: $message",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
+    )
+}
 
-    private fun formatDate(time: Long?): String {
+private fun formatDate(time: Long?): String {
+
         if (time == null) return "Belirtilmedi"
 
         val formatter =
