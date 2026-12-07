@@ -1,49 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#F9F6FC"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="16dp"
+    tools:context=".ui.household.PendingJoinRequestsFragment">
 
-    <TextView
-        android:id="@+id/textViewPendingRequestsTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Katılma İstekleri"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="12dp" />
+    <!-- SAYFA ACIKLAMASI -->
 
     <TextView
         android:id="@+id/textViewPendingRequestsDescription"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Ortak evinize katılmak isteyen kullanıcılar burada listelenir."
+        android:layout_marginBottom="20dp"
+        android:text="Ortak evine katılmak isteyen kullanıcıların isteklerini buradan yönetebilirsin."
+        android:textColor="#756B80"
         android:textSize="14sp"
-        android:layout_marginBottom="24dp" />
+        android:lineSpacingExtra="3dp" />
+
+    <!-- YUKLENME GOSTERGESI -->
 
     <ProgressBar
         android:id="@+id/progressBarPendingRequests"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="16dp"
+        android:indeterminateTint="#7052AD"
         android:visibility="gone" />
+
+    <!-- BOS LISTE MESAJI -->
 
     <TextView
         android:id="@+id/textViewEmptyRequests"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:padding="24dp"
+        android:background="#EEE6F7"
         android:text="Bekleyen katılma isteği bulunmuyor."
+        android:textColor="#514168"
         android:textSize="14sp"
         android:gravity="center"
         android:visibility="gone" />
+
+    <!-- KATILMA ISTEKLERI LISTESI -->
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerViewPendingRequests"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipToPadding="false" />
+        android:layout_marginTop="16dp"
+        android:clipToPadding="false"
+        android:paddingBottom="12dp" />
 
 </LinearLayout>

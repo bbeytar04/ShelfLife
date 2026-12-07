@@ -1,34 +1,37 @@
 
 package com.berra.shelflife.ui.products
 
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import coil.load
 import com.berra.shelflife.R
 import com.berra.shelflife.model.Product
+import com.berra.shelflife.network.SupabaseImageService
+import com.berra.shelflife.repository.HouseholdRepository
+import com.google.android.material.card.MaterialCardView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
-import androidx.appcompat.app.AlertDialog
-
-import android.widget.ImageView
-import androidx.lifecycle.lifecycleScope
-import coil.load
-import com.berra.shelflife.network.SupabaseImageService
-import kotlinx.coroutines.launch
-
-import kotlinx.coroutines.tasks.await
-import com.berra.shelflife.repository.HouseholdRepository
-
-
 
 class ProductDetailFragment : Fragment() {
 
@@ -61,57 +64,104 @@ class ProductDetailFragment : Fragment() {
     ) {
         super.onViewCreated(view, savedInstanceState)
 
-
         val backButton =
-            view.findViewById<TextView>(R.id.buttonBackProductDetail)
+            view.findViewById<TextView>(
+                R.id.buttonBackProductDetail
+            )
 
         backButton.setOnClickListener {
             findNavController().navigateUp()
         }
 
-
         val productImageView =
-            view.findViewById<ImageView>(R.id.imageViewDetailProduct)
+            view.findViewById<ImageView>(
+                R.id.imageViewDetailProduct
+            )
 
         val productNameTextView =
-            view.findViewById<TextView>(R.id.textViewDetailProductName)
+            view.findViewById<TextView>(
+                R.id.textViewDetailProductName
+            )
 
         val barcodeTextView =
-            view.findViewById<TextView>(R.id.textViewDetailBarcode)
+            view.findViewById<TextView>(
+                R.id.textViewDetailBarcode
+            )
 
         val categoryTextView =
-            view.findViewById<TextView>(R.id.textViewDetailCategory)
+            view.findViewById<TextView>(
+                R.id.textViewDetailCategory
+            )
 
         val locationTextView =
-            view.findViewById<TextView>(R.id.textViewDetailLocation)
+            view.findViewById<TextView>(
+                R.id.textViewDetailLocation
+            )
 
         val quantityTextView =
-            view.findViewById<TextView>(R.id.textViewDetailQuantity)
+            view.findViewById<TextView>(
+                R.id.textViewDetailQuantity
+            )
 
         val purchaseDateTextView =
-            view.findViewById<TextView>(R.id.textViewDetailPurchaseDate)
+            view.findViewById<TextView>(
+                R.id.textViewDetailPurchaseDate
+            )
 
         val expiryDateTextView =
-            view.findViewById<TextView>(R.id.textViewDetailExpiryDate)
+            view.findViewById<TextView>(
+                R.id.textViewDetailExpiryDate
+            )
 
         val notesTextView =
-            view.findViewById<TextView>(R.id.textViewDetailNotes)
+            view.findViewById<TextView>(
+                R.id.textViewDetailNotes
+            )
+
+        val statusTextView =
+            view.findViewById<TextView>(
+                R.id.textViewDetailStatus
+            )
+
+        val wasteCard =
+            view.findViewById<MaterialCardView>(
+                R.id.cardWasteDetails
+            )
+
+        val wasteStatusText =
+            view.findViewById<TextView>(
+                R.id.textViewWasteStatus
+            )
+
+        val wasteReasonText =
+            view.findViewById<TextView>(
+                R.id.textViewWasteReason
+            )
+
+        val wasteDateText =
+            view.findViewById<TextView>(
+                R.id.textViewWasteDate
+            )
 
         val consumedButton =
-            view.findViewById<Button>(R.id.buttonMarkConsumed)
+            view.findViewById<Button>(
+                R.id.buttonMarkConsumed
+            )
 
         val wastedButton =
-            view.findViewById<Button>(R.id.buttonMarkWasted)
-
-        val wasteStatusText = view.findViewById<TextView>(R.id.textViewWasteStatus)
-        val wasteReasonText = view.findViewById<TextView>(R.id.textViewWasteReason)
-        val wasteDateText = view.findViewById<TextView>(R.id.textViewWasteDate)
+            view.findViewById<Button>(
+                R.id.buttonMarkWasted
+            )
 
         val deleteButton =
-            view.findViewById<Button>(R.id.buttonDeleteProduct)
+            view.findViewById<Button>(
+                R.id.buttonDeleteProduct
+            )
 
         val editButton =
-            view.findViewById<Button>(R.id.buttonEditProduct)
+            view.findViewById<Button>(
+                R.id.buttonEditProduct
+            )
 
         editButton.setOnClickListener {
             val id = productId
@@ -132,14 +182,9 @@ class ProductDetailFragment : Fragment() {
         val id = productId
 
         if (uid == null || id.isNullOrBlank()) {
-            Toast.makeText(
-                requireContext(),
-                "Ürün bilgisi bulunamadı",
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage("Ürün bilgisi bulunamadı")
             return
         }
-
 
         consumedButton.isEnabled = false
         wastedButton.isEnabled = false
@@ -148,237 +193,355 @@ class ProductDetailFragment : Fragment() {
 
         householdRepository.getMemberHouseholdId(
             onSuccess = { householdId ->
-                if (!isAdded || this.view == null ||
+
+                if (
+                    !isAdded ||
+                    this.view !== view ||
                     auth.currentUser?.uid != uid
                 ) {
                     return@getMemberHouseholdId
                 }
 
-                val productsCollection = if (householdId != null) {
-                    firestore.collection("households")
-                        .document(householdId)
-                        .collection("products")
-                } else {
-                    firestore.collection("users")
-                        .document(uid)
-                        .collection("products")
-                }
-
-                val productDocument = productsCollection.document(id)
-
-
-
-                consumedButton.isEnabled = false
-        wastedButton.isEnabled = false
-
-        productDocument.get()
-            .addOnSuccessListener { document ->
-
-                if (viewLifecycleOwner.lifecycle.currentState ==
-                    androidx.lifecycle.Lifecycle.State.DESTROYED
-                ) {
-                    return@addOnSuccessListener
-                }
-
-                val product = document.toObject(Product::class.java)
-
-                if (product == null) {
-                    Toast.makeText(
-                        requireContext(),
-                        "Ürün bulunamadı",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@addOnSuccessListener
-                }
-
-                editButton.isEnabled = true
-                deleteButton.isEnabled = true
-
-
-                productImageView.visibility = View.GONE
-                productImageView.setImageDrawable(null)
-
-                val imagePath = product.imagePath
-                    ?.takeIf { it.isNotBlank() }
-
-                if (imagePath != null) {
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        try {
-                            val imageUrl =
-                                SupabaseImageService.getImageUrl(imagePath)
-
-                            productImageView.visibility = View.VISIBLE
-
-                            productImageView.load(imageUrl) {
-                                crossfade(true)
-                            }
-
-                        } catch (e: Exception) {
-                            android.util.Log.e(
-                                "ProductDetailFragment",
-                                "Ürün fotoğrafı yüklenemedi",
-                                e
-                            )
-                            productImageView.visibility = View.GONE
-                        }
+                val productsCollection =
+                    if (householdId != null) {
+                        firestore.collection("households")
+                            .document(householdId)
+                            .collection("products")
+                    } else {
+                        firestore.collection("users")
+                            .document(uid)
+                            .collection("products")
                     }
-                }
 
+                val productDocument =
+                    productsCollection.document(id)
 
-                productNameTextView.text = "Ürün Adı: ${product.name}"
+                productDocument.get()
+                    .addOnSuccessListener { document ->
 
-                barcodeTextView.text = "Barkod: ${product.barcode ?: "Belirtilmedi"}"
+                        if (!isAdded || this.view !== view) {
+                            return@addOnSuccessListener
+                        }
 
-                categoryTextView.text = "Kategori: ${product.category}"
+                        val product =
+                            document.toObject(Product::class.java)
 
-                locationTextView.text = "Bulunduğu Yer: ${product.location}"
+                        if (product == null) {
+                            showMessage("Ürün bulunamadı")
+                            return@addOnSuccessListener
+                        }
 
-                quantityTextView.text =
-                    "Miktar: ${product.quantity} ${product.unit}"
+                        editButton.isEnabled = true
+                        deleteButton.isEnabled = true
 
-                purchaseDateTextView.text =
-                    "Satın Alma Tarihi: ${formatDate(product.purchaseDate)}"
+                        // Fotoğraf
+                        productImageView.visibility = View.GONE
+                        productImageView.setImageDrawable(null)
 
-                expiryDateTextView.text =
-                    "Son Kullanma Tarihi: ${formatDate(product.expiryDate)}"
+                        val imagePath = product.imagePath
+                            ?.takeIf { it.isNotBlank() }
 
-                notesTextView.text =
-                    "Notlar: ${product.notes.ifEmpty { "Belirtilmedi" }}"
+                        if (imagePath != null) {
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                try {
+                                    val imageUrl =
+                                        SupabaseImageService.getImageUrl(
+                                            imagePath
+                                        )
 
+                                    if (this@ProductDetailFragment.view === view) {
+                                        productImageView.visibility =
+                                            View.VISIBLE
 
-                if (product.wastedAt != null) {
-                    wasteStatusText.visibility = View.VISIBLE
-                    wasteReasonText.visibility = View.VISIBLE
-                    wasteDateText.visibility = View.VISIBLE
+                                        productImageView.load(imageUrl) {
+                                            crossfade(true)
+                                        }
+                                    }
+                                } catch (exception: Exception) {
+                                    android.util.Log.e(
+                                        "ProductDetailFragment",
+                                        "Ürün fotoğrafı yüklenemedi",
+                                        exception
+                                    )
 
-                    wasteStatusText.text = "Durum: İsraf Edildi"
-                    wasteReasonText.text = "İsraf Nedeni: ${product.wasteReason ?: "Belirtilmedi"}"
-                    wasteDateText.text = "İsraf Tarihi: ${formatDate(product.wastedAt)}"
-                } else {
-                    wasteStatusText.visibility = View.GONE
-                    wasteReasonText.visibility = View.GONE
-                    wasteDateText.visibility = View.GONE
-                }
-
-
-
-                if (product.consumedAt != null) {
-                    consumedButton.text = "Tüketildi"
-                    consumedButton.isEnabled = false
-                    wastedButton.isEnabled = false
-
-                } else if (product.wastedAt != null) {
-                    consumedButton.isEnabled = false
-                    wastedButton.text = "İsraf Edildi"
-                    wastedButton.isEnabled = false
-
-                } else {
-                    consumedButton.isEnabled = true
-                    wastedButton.isEnabled = true
-                }
-
-            }
-            .addOnFailureListener { exception ->
-                if (!isAdded) return@addOnFailureListener
-
-                Toast.makeText(
-                    requireContext(),
-                    "Ürün yüklenemedi: ${exception.message}",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-
-
-
-        deleteButton.setOnClickListener {
-
-            AlertDialog.Builder(requireContext())
-                .setTitle("Ürünü Sil")
-                .setMessage(
-                    "Bu ürünü kalıcı olarak silmek istediğinize emin misiniz?"
-                )
-                .setNegativeButton("İptal", null)
-                .setPositiveButton("Sil") { _, _ ->
-
-                    deleteButton.isEnabled = false
-
-                    viewLifecycleOwner.lifecycleScope.launch {
-
-                        try {
-                            // 1. Ürünün güncel bilgilerini al.
-                            val document = productDocument.get().await()
-
-                            if (!document.exists()) {
-                                throw IllegalStateException(
-                                    "Ürün kaydı bulunamadı"
-                                )
+                                    if (this@ProductDetailFragment.view === view) {
+                                        productImageView.visibility =
+                                            View.GONE
+                                    }
+                                }
                             }
+                        }
 
-                            val imagePath = document
-                                .getString("imagePath")
+                        // Temel bilgiler
+                        productNameTextView.text = product.name
+
+                        barcodeTextView.text =
+                            product.barcode
                                 ?.takeIf { it.isNotBlank() }
+                                ?: "Belirtilmedi"
 
-                            // 2. Fotoğraf varsa önce Supabase'den sil.
-                            if (imagePath != null) {
-                                SupabaseImageService.deleteImage(imagePath)
+                        categoryTextView.text =
+                            categoryDisplayName(
+                                product.category.name
+                            )
+
+                        locationTextView.text =
+                            locationDisplayName(
+                                product.location.name
+                            )
+
+                        val quantityText =
+                            if (product.quantity % 1.0 == 0.0) {
+                                product.quantity.toLong().toString()
+                            } else {
+                                product.quantity.toString()
                             }
 
-                            // 3. Ardından Firestore kaydını sil.
-                            productDocument.delete().await()
+                        quantityTextView.text =
+                            "$quantityText ${product.unit}".trim()
 
-                            Toast.makeText(
-                                requireContext(),
-                                "Ürün başarıyla silindi",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                        purchaseDateTextView.text =
+                            formatDate(product.purchaseDate)
 
-                            findNavController().popBackStack()
+                        expiryDateTextView.text =
+                            formatDate(product.expiryDate)
 
-                        } catch (exception: Exception) {
+                        notesTextView.text =
+                            product.notes.ifBlank {
+                                "Belirtilmedi"
+                            }
 
-                            deleteButton.isEnabled = true
+                        // Durum etiketi
+                        val statusLabel: String
+                        val statusForeground: Int
+                        val statusBackground: Int
 
-                            Toast.makeText(
-                                requireContext(),
-                                "Ürün silinemedi: ${exception.message}",
-                                Toast.LENGTH_LONG
-                            ).show()
+                        when {
+                            product.wastedAt != null -> {
+                                statusLabel = "İsraf Edildi"
+                                statusForeground =
+                                    Color.rgb(180, 63, 71)
+                                statusBackground =
+                                    Color.rgb(251, 226, 227)
+                            }
+
+                            product.consumedAt != null -> {
+                                statusLabel = "Tüketildi"
+                                statusForeground =
+                                    Color.rgb(37, 118, 77)
+                                statusBackground =
+                                    Color.rgb(221, 244, 231)
+                            }
+
+                            else -> {
+                                val today = LocalDate.now(
+                                    ZoneId.systemDefault()
+                                )
+
+                                val expiry =
+                                    Instant.ofEpochMilli(
+                                        product.expiryDate
+                                    )
+                                        .atZone(ZoneId.systemDefault())
+                                        .toLocalDate()
+
+                                val days = ChronoUnit.DAYS.between(
+                                    today,
+                                    expiry
+                                )
+
+                                statusLabel = when {
+                                    days < 0 -> "Süresi Geçti"
+                                    days == 0L -> "Bugün Bitiyor"
+                                    days <= 7 -> "$days Gün Kaldı"
+                                    else -> "Aktif Ürün"
+                                }
+
+                                when {
+                                    days < 0 -> {
+                                        statusForeground =
+                                            Color.rgb(180, 63, 71)
+                                        statusBackground =
+                                            Color.rgb(251, 226, 227)
+                                    }
+
+                                    days <= 7 -> {
+                                        statusForeground =
+                                            Color.rgb(154, 101, 0)
+                                        statusBackground =
+                                            Color.rgb(255, 240, 206)
+                                    }
+
+                                    else -> {
+                                        statusForeground =
+                                            Color.rgb(37, 118, 77)
+                                        statusBackground =
+                                            Color.rgb(221, 244, 231)
+                                    }
+                                }
+                            }
+                        }
+
+                        statusTextView.text = statusLabel
+                        statusTextView.setTextColor(statusForeground)
+
+                        statusTextView.background =
+                            GradientDrawable().apply {
+                                shape = GradientDrawable.RECTANGLE
+                                cornerRadius =
+                                    12f * resources.displayMetrics.density
+                                setColor(statusBackground)
+                            }
+
+                        // İsraf bilgileri
+                        if (product.wastedAt != null) {
+                            wasteCard.visibility = View.VISIBLE
+
+                            wasteStatusText.visibility = View.VISIBLE
+                            wasteReasonText.visibility = View.VISIBLE
+                            wasteDateText.visibility = View.VISIBLE
+
+                            wasteStatusText.text = "İsraf Edildi"
+
+                            wasteReasonText.text =
+                                "İsraf Nedeni: ${
+                                    product.wasteReason
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: "Belirtilmedi"
+                                }"
+
+                            wasteDateText.text =
+                                "İsraf Tarihi: ${
+                                    formatDate(product.wastedAt)
+                                }"
+                        } else {
+                            wasteCard.visibility = View.GONE
+                            wasteStatusText.visibility = View.GONE
+                            wasteReasonText.visibility = View.GONE
+                            wasteDateText.visibility = View.GONE
+                        }
+
+                        // İşlem butonları
+                        when {
+                            product.consumedAt != null -> {
+                                consumedButton.text = "Tüketildi"
+                                consumedButton.isEnabled = false
+                                wastedButton.isEnabled = false
+                            }
+
+                            product.wastedAt != null -> {
+                                wastedButton.text = "İsraf Edildi"
+                                consumedButton.isEnabled = false
+                                wastedButton.isEnabled = false
+                            }
+
+                            else -> {
+                                consumedButton.text = "Tükettim"
+                                wastedButton.text = "İsraf Ettim"
+                                consumedButton.isEnabled = true
+                                wastedButton.isEnabled = true
+                            }
                         }
                     }
-                }
-                .show()
-        }
+                    .addOnFailureListener { exception ->
+                        if (!isAdded || this.view !== view) {
+                            return@addOnFailureListener
+                        }
 
-
-        wastedButton.setOnClickListener {
-
-                val reasons = arrayOf(
-                    "Süresi geçti",
-                    "Bozuldu",
-                    "Kullanmadım"
-                )
-
-                var selectedReason = -1
-
-                val dialog = AlertDialog.Builder(requireContext())
-                    .setTitle("İsraf Nedeni")
-                    .setSingleChoiceItems(reasons, -1) { _, which ->
-                        selectedReason = which
+                        showMessage(
+                            "Ürün yüklenemedi: ${exception.message}"
+                        )
                     }
-                    .setNegativeButton("İptal", null)
-                    .setPositiveButton("Kaydet", null)
-                    .create()
 
-                dialog.setOnShowListener {
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                        .setOnClickListener {
+                // Ürün silme
+                deleteButton.setOnClickListener {
+                    AlertDialog.Builder(requireContext())
+                        .setTitle("Ürünü Sil")
+                        .setMessage(
+                            "Bu ürünü kalıcı olarak silmek istediğinize emin misiniz?"
+                        )
+                        .setNegativeButton("İptal", null)
+                        .setPositiveButton("Sil") { _, _ ->
+
+                            deleteButton.isEnabled = false
+
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                try {
+                                    val document =
+                                        productDocument.get().await()
+
+                                    if (!document.exists()) {
+                                        throw IllegalStateException(
+                                            "Ürün kaydı bulunamadı"
+                                        )
+                                    }
+
+                                    val imagePathToDelete =
+                                        document.getString("imagePath")
+                                            ?.takeIf { it.isNotBlank() }
+
+                                    // Mevcut silme sırası korunuyor.
+                                    if (imagePathToDelete != null) {
+                                        SupabaseImageService.deleteImage(
+                                            imagePathToDelete
+                                        )
+                                    }
+
+                                    productDocument.delete().await()
+
+                                    if (isAdded) {
+                                        showMessage(
+                                            "Ürün başarıyla silindi"
+                                        )
+                                        findNavController().popBackStack()
+                                    }
+
+                                } catch (exception: Exception) {
+                                    if (this@ProductDetailFragment.view === view) {
+                                        deleteButton.isEnabled = true
+                                        showMessage(
+                                            "Ürün silinemedi: ${exception.message}"
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        .show()
+                }
+
+                // İsraf olarak işaretleme
+                wastedButton.setOnClickListener {
+
+                    val reasons = arrayOf(
+                        "Süresi geçti",
+                        "Bozuldu",
+                        "Kullanmadım"
+                    )
+
+                    var selectedReason = -1
+
+                    val dialog =
+                        AlertDialog.Builder(requireContext())
+                            .setTitle("İsraf Nedeni")
+                            .setSingleChoiceItems(
+                                reasons,
+                                -1
+                            ) { _, which ->
+                                selectedReason = which
+                            }
+                            .setNegativeButton("İptal", null)
+                            .setPositiveButton("Kaydet", null)
+                            .create()
+
+                    dialog.setOnShowListener {
+                        dialog.getButton(
+                            AlertDialog.BUTTON_POSITIVE
+                        ).setOnClickListener {
 
                             if (selectedReason == -1) {
-                                Toast.makeText(
-                                    requireContext(),
-                                    "Lütfen bir neden seçin",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                showMessage(
+                                    "Lütfen bir neden seçin"
+                                )
                                 return@setOnClickListener
                             }
 
@@ -392,86 +555,115 @@ class ProductDetailFragment : Fragment() {
                                 )
                             )
                                 .addOnSuccessListener {
-                                    if (!isAdded) return@addOnSuccessListener
+                                    if (!isAdded || this.view !== view) {
+                                        return@addOnSuccessListener
+                                    }
 
-                                    Toast.makeText(
-                                        requireContext(),
-                                        "Ürün israf geçmişine kaydedildi",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    showMessage(
+                                        "Ürün israf geçmişine kaydedildi"
+                                    )
 
                                     dialog.dismiss()
                                     findNavController().popBackStack()
                                 }
                                 .addOnFailureListener { exception ->
-                                    if (!isAdded) return@addOnFailureListener
+                                    if (!isAdded || this.view !== view) {
+                                        return@addOnFailureListener
+                                    }
 
                                     wastedButton.isEnabled = true
                                     consumedButton.isEnabled = true
 
-                                    Toast.makeText(
-                                        requireContext(),
-                                        "İşlem başarısız: ${exception.message}",
-                                        Toast.LENGTH_LONG
-                                    ).show()
+                                    showMessage(
+                                        "İşlem başarısız: ${exception.message}"
+                                    )
                                 }
                         }
+                    }
+
+                    dialog.show()
                 }
 
-                dialog.show()
+                // Tüketildi olarak işaretleme
+                consumedButton.setOnClickListener {
+
+                    consumedButton.isEnabled = false
+
+                    productDocument.update(
+                        "consumedAt",
+                        System.currentTimeMillis()
+                    )
+                        .addOnSuccessListener {
+                            if (!isAdded || this.view !== view) {
+                                return@addOnSuccessListener
+                            }
+
+                            showMessage(
+                                "Ürün tüketildi olarak işaretlendi"
+                            )
+
+                            findNavController().popBackStack()
+                        }
+                        .addOnFailureListener { exception ->
+                            if (!isAdded || this.view !== view) {
+                                return@addOnFailureListener
+                            }
+
+                            consumedButton.isEnabled = true
+
+                            showMessage(
+                                "İşlem başarısız: ${exception.message}"
+                            )
+                        }
+                }
+            },
+            onError = { message ->
+                if (isAdded && this.view === view) {
+                    showMessage(
+                        "Üyelik kontrolü başarısız: $message"
+                    )
+                }
             }
-        consumedButton.setOnClickListener {
+        )
+    }
 
-            consumedButton.isEnabled = false
-
-            productDocument.update(
-                "consumedAt",
-                System.currentTimeMillis()
-            )
-                .addOnSuccessListener {
-                    if (!isAdded) return@addOnSuccessListener
-
-                    Toast.makeText(
-                        requireContext(),
-                        "Ürün tüketildi olarak işaretlendi",
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    findNavController().popBackStack()
-                }
-                .addOnFailureListener { exception ->
-                    if (!isAdded) return@addOnFailureListener
-
-                    consumedButton.isEnabled = true
-
-                    Toast.makeText(
-                        requireContext(),
-                        "İşlem başarısız: ${exception.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-
-        }
-    },
-    onError = { message ->
-        if (isAdded && this.view != null) {
-            Toast.makeText(
-                requireContext(),
-                "Üyelik kontrolü başarısız: $message",
-                Toast.LENGTH_LONG
-            ).show()
+    private fun categoryDisplayName(value: String): String {
+        return when (value.uppercase(Locale.ROOT)) {
+            "FOOD" -> "Gıda"
+            "COSMETIC", "COSMETICS" -> "Kozmetik"
+            "CLEANING" -> "Temizlik"
+            else -> value
         }
     }
-    )
-}
 
-private fun formatDate(time: Long?): String {
+    private fun locationDisplayName(value: String): String {
+        return when (value.uppercase(Locale.ROOT)) {
+            "FRIDGE" -> "Buzdolabı"
+            "FREEZER" -> "Dondurucu"
+            "PANTRY" -> "Kiler"
+            "BATHROOM" -> "Banyo"
+            else -> value
+        }
+    }
 
-        if (time == null) return "Belirtilmedi"
+    private fun formatDate(time: Long?): String {
+        if (time == null) {
+            return "Belirtilmedi"
+        }
 
-        val formatter =
-            SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+        return SimpleDateFormat(
+            "dd/MM/yyyy",
+            Locale.getDefault()
+        ).format(Date(time))
+    }
 
-        return formatter.format(Date(time))
+    private fun showMessage(message: String) {
+        if (!isAdded) return
+
+        Toast.makeText(
+            requireContext(),
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }

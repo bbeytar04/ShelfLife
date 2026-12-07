@@ -1,3 +1,4 @@
+
 package com.berra.shelflife.model
 
 data class HouseholdJoinRequest(
@@ -5,5 +6,7 @@ data class HouseholdJoinRequest(
     val householdId: String = "",
     val inviteCode: String = "",
     val status: String = "pending",
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
+    val userName: String = "",
+    val userEmail: String = ""
 )

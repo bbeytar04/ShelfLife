@@ -1,24 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#F9F6FC"
+    android:fillViewport="true"
     tools:context=".ui.products.ProductDetailFragment">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="20dp">
 
-
+        <!-- Başlık ve geri dönme -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:layout_marginBottom="20dp">
 
             <TextView
                 android:id="@+id/buttonBackProductDetail"
@@ -27,6 +30,7 @@
                 android:gravity="center"
                 android:text="←"
                 android:textSize="28sp"
+                android:textColor="#30263E"
                 android:contentDescription="Geri dön"
                 android:clickable="true"
                 android:focusable="true"
@@ -35,142 +39,313 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:text="Ürün Detayı"
-                android:textSize="24sp"
+                android:textColor="#30263E"
+                android:textSize="25sp"
                 android:textStyle="bold" />
-
         </LinearLayout>
 
-
-        <ImageView
-            android:id="@+id/imageViewDetailProduct"
+        <!-- Ana bilgi kartı -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="220dp"
-            android:layout_marginTop="24dp"
-            android:contentDescription="Ürün fotoğrafı"
-            android:scaleType="fitCenter"
-            android:adjustViewBounds="true"
-            android:visibility="gone" />
-
-
-
-        <TextView
-            android:id="@+id/textViewDetailProductName"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Ürün Adı"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="1dp"
+            app:strokeColor="#E9E0F2"
+            app:strokeWidth="1dp">
 
-        <TextView
-            android:id="@+id/textViewDetailBarcode"
-            android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <ImageView
+                    android:id="@+id/imageViewDetailProduct"
+                    android:layout_width="match_parent"
+                    android:layout_height="210dp"
+                    android:layout_marginBottom="16dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="Ürün fotoğrafı"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/textViewDetailProductName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ürün Adı"
+                    android:textColor="#30263E"
+                    android:textSize="23sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="14dp" />
+
+                <!-- Renkli etiketler -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="12dp">
+
+                    <TextView
+                        android:id="@+id/textViewDetailCategory"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_product_form_selection"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="9dp"
+                        android:paddingBottom="9dp"
+                        android:text="Gıda"
+                        android:textColor="#7052AD"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:layout_marginEnd="8dp" />
+
+                    <TextView
+                        android:id="@+id/textViewDetailLocation"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_product_form_selection"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="9dp"
+                        android:paddingBottom="9dp"
+                        android:text="Kiler"
+                        android:textColor="#7052AD"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/textViewDetailStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="Durum"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="14dp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#E9E0F2"
+                    android:layout_marginBottom="18dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ürün Bilgileri"
+                    android:textColor="#30263E"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="16dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Barkod"
+                    android:textColor="#756B80"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/textViewDetailBarcode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Belirtilmedi"
+                    android:textColor="#30263E"
+                    android:textSize="15sp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="16dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Miktar"
+                    android:textColor="#756B80"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/textViewDetailQuantity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="1"
+                    android:textColor="#30263E"
+                    android:textSize="15sp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="16dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Satın Alma Tarihi"
+                    android:textColor="#756B80"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/textViewDetailPurchaseDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Belirtilmedi"
+                    android:textColor="#30263E"
+                    android:textSize="15sp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="16dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Son Kullanma Tarihi"
+                    android:textColor="#756B80"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/textViewDetailExpiryDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Belirtilmedi"
+                    android:textColor="#30263E"
+                    android:textSize="15sp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="16dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Notlar"
+                    android:textColor="#756B80"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/textViewDetailNotes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Belirtilmedi"
+                    android:textColor="#30263E"
+                    android:textSize="15sp"
+                    android:layout_marginTop="4dp" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- İsraf geçmişi bilgileri -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardWasteDetails"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Barkod: "
-            android:textSize="16sp" />
+            android:layout_marginTop="14dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="#FFF7F1"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#F2DCC8"
+            app:strokeWidth="1dp">
 
-        <TextView
-            android:id="@+id/textViewDetailCategory"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Kategori" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-        <TextView
-            android:id="@+id/textViewDetailLocation"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Bulunduğu Yer" />
+                <TextView
+                    android:id="@+id/textViewWasteStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="İsraf Edildi"
+                    android:textColor="#B43F47"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/textViewDetailQuantity"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Miktar" />
+                <TextView
+                    android:id="@+id/textViewWasteReason"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="İsraf Nedeni"
+                    android:textColor="#514168"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/textViewDetailPurchaseDate"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Satın Alma Tarihi" />
+                <TextView
+                    android:id="@+id/textViewWasteDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="İsraf Tarihi"
+                    android:textColor="#514168"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-        <TextView
-            android:id="@+id/textViewDetailExpiryDate"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Son Kullanma Tarihi" />
-
-        <TextView
-            android:id="@+id/textViewDetailNotes"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Notlar" />
-
-
-        <TextView
-            android:id="@+id/textViewWasteStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Durum: İsraf Edildi"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/textViewWasteReason"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="İsraf Nedeni:"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/textViewWasteDate"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="İsraf Tarihi:"
-            android:visibility="gone" />
-
-
-        <Button
+        <!-- İşlem butonları -->
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonEditProduct"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="Düzenle" />
+            android:layout_height="54dp"
+            android:layout_marginTop="20dp"
+            android:text="Düzenle"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="#7052AD"
+            app:cornerRadius="24dp" />
 
-        <Button
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="10dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonMarkConsumed"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="5dp"
+                android:text="Tükettim"
+                android:textAllCaps="false"
+                android:textColor="#25764D"
+                android:textSize="14sp"
+                app:backgroundTint="#DDF4E7"
+                app:cornerRadius="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonMarkWasted"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_weight="1"
+                android:layout_marginStart="5dp"
+                android:text="İsraf Ettim"
+                android:textAllCaps="false"
+                android:textColor="#9A6500"
+                android:textSize="14sp"
+                app:backgroundTint="#FFF0CE"
+                app:cornerRadius="16dp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/buttonDeleteProduct"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Sil" />
-
-        <Button
-            android:id="@+id/buttonMarkConsumed"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Tükettim" />
-
-
-        <Button
-            android:id="@+id/buttonMarkWasted"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="İsraf Ettim" />
-
+            android:layout_height="54dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="24dp"
+            android:text="Ürünü Sil"
+            android:textAllCaps="false"
+            android:textColor="#B43F47"
+            android:textSize="15sp"
+            app:backgroundTint="#FFFFFF"
+            app:cornerRadius="24dp"
+            app:strokeColor="#B43F47"
+            app:strokeWidth="1dp" />
 
     </LinearLayout>
-
 </ScrollView>

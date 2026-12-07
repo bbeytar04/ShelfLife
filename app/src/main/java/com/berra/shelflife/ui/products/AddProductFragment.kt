@@ -12,6 +12,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.Spinner
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -72,6 +73,29 @@ class AddProductFragment : Fragment() {
         }
     }
 
+    private fun categoryDisplayName(
+        category: ProductCategory
+    ): String {
+        return when (category.name.uppercase(Locale.ROOT)) {
+            "FOOD" -> "Gıda"
+            "COSMETIC", "COSMETICS" -> "Kozmetik"
+            "CLEANING" -> "Temizlik"
+            else -> category.name
+        }
+    }
+
+    private fun locationDisplayName(
+        location: ProductLocation
+    ): String {
+        return when (location.name.uppercase(Locale.ROOT)) {
+            "FRIDGE" -> "Buzdolabı"
+            "FREEZER" -> "Dondurucu"
+            "PANTRY" -> "Kiler"
+            "BATHROOM" -> "Banyo"
+            else -> location.name
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -91,22 +115,46 @@ class AddProductFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         editingProductId = arguments?.getString("productId")
+        val isEditing = !editingProductId.isNullOrBlank()
 
         auth = FirebaseAuth.getInstance()
         firestore = FirebaseFirestore.getInstance()
 
+        view.findViewById<TextView>(
+            R.id.textProductFormTitle
+        ).text = if (isEditing) {
+            "Ürün Düzenle"
+        } else {
+            "Ürün Ekle"
+        }
+
+        view.findViewById<TextView>(
+            R.id.textProductFormSection
+        ).text = if (isEditing) {
+            "Ürün Bilgilerini Düzenle"
+        } else {
+            "Yeni Ürün Bilgileri"
+        }
+
         saveButton = view.findViewById(R.id.buttonSave)
+
+        saveButton.text = if (isEditing) {
+            "Değişiklikleri Kaydet"
+        } else {
+            "Ürünü Kaydet"
+        }
+
         saveButton.isEnabled = false
 
         resolveProductsCollection(
             onSuccess = { collection ->
-                if (isAdded && this.view != null) {
+                if (isAdded && this.view === view) {
                     activeProductsCollection = collection
                     saveButton.isEnabled = true
                 }
             },
             onError = { message ->
-                if (isAdded && this.view != null) {
+                if (isAdded && this.view === view) {
                     showMessage(
                         "Ürün koleksiyonu belirlenemedi: $message"
                     )
@@ -161,10 +209,14 @@ class AddProductFragment : Fragment() {
                 barcodeEditText.setText(barcode)
             }
 
+        // Ekranda Türkçe adlar gösterilir.
+        // Seçimlerin enum sırası korunur.
+        val categories = ProductCategory.entries.toList()
+
         val categoryAdapter = ArrayAdapter(
             requireContext(),
             android.R.layout.simple_spinner_item,
-            ProductCategory.entries
+            categories.map { categoryDisplayName(it) }
         )
 
         categoryAdapter.setDropDownViewResource(
@@ -173,10 +225,12 @@ class AddProductFragment : Fragment() {
 
         categorySpinner.adapter = categoryAdapter
 
+        val locations = ProductLocation.entries.toList()
+
         val locationAdapter = ArrayAdapter(
             requireContext(),
             android.R.layout.simple_spinner_item,
-            ProductLocation.entries
+            locations.map { locationDisplayName(it) }
         )
 
         locationAdapter.setDropDownViewResource(
@@ -190,16 +244,15 @@ class AddProductFragment : Fragment() {
 
         if (!idToEdit.isNullOrBlank() && uid != null) {
 
-            saveButton.text = "Değişiklikleri Kaydet"
-
             resolveProductsCollection(
                 onSuccess = { productsCollection ->
+
                     productsCollection
                         .document(idToEdit)
                         .get()
                         .addOnSuccessListener { document ->
 
-                            if (!isAdded) {
+                            if (!isAdded || this.view !== view) {
                                 return@addOnSuccessListener
                             }
 
@@ -226,8 +279,9 @@ class AddProductFragment : Fragment() {
 
                                 existingImagePath = product.imagePath
 
-                                val savedImagePath = existingImagePath
-                                    ?.takeIf { it.isNotBlank() }
+                                val savedImagePath =
+                                    existingImagePath
+                                        ?.takeIf { it.isNotBlank() }
 
                                 if (savedImagePath != null) {
 
@@ -238,7 +292,10 @@ class AddProductFragment : Fragment() {
                                                     savedImagePath
                                                 )
 
-                                            if (selectedImageUri == null) {
+                                            if (
+                                                selectedImageUri == null &&
+                                                this@AddProductFragment.view === view
+                                            ) {
                                                 imagePreview.visibility =
                                                     View.VISIBLE
 
@@ -248,6 +305,7 @@ class AddProductFragment : Fragment() {
                                             }
 
                                         } catch (exception: Exception) {
+
                                             android.util.Log.e(
                                                 "AddProductFragment",
                                                 "Mevcut ürün fotoğrafı gösterilemedi",
@@ -258,15 +316,15 @@ class AddProductFragment : Fragment() {
                                 }
 
                                 categorySpinner.setSelection(
-                                    ProductCategory.entries
-                                        .indexOf(product.category)
-                                        .coerceAtLeast(0)
+                                    categories.indexOf(
+                                        product.category
+                                    ).coerceAtLeast(0)
                                 )
 
                                 locationSpinner.setSelection(
-                                    ProductLocation.entries
-                                        .indexOf(product.location)
-                                        .coerceAtLeast(0)
+                                    locations.indexOf(
+                                        product.location
+                                    ).coerceAtLeast(0)
                                 )
 
                                 purchaseDate = product.purchaseDate
@@ -385,11 +443,13 @@ class AddProductFragment : Fragment() {
             val notes =
                 notesEditText.text.toString().trim()
 
+            // Türkçe gösterimden bağımsız olarak
+            // gerçek enum değerlerini alıyoruz.
             val selectedCategory =
-                categorySpinner.selectedItem as ProductCategory
+                categories[categorySpinner.selectedItemPosition]
 
             val selectedLocation =
-                locationSpinner.selectedItem as ProductLocation
+                locations[locationSpinner.selectedItemPosition]
 
             val barcode =
                 barcodeEditText.text.toString()
@@ -445,12 +505,16 @@ class AddProductFragment : Fragment() {
                         findNavController().popBackStack()
 
                     } catch (exception: Exception) {
+
                         showMessage(
                             "İşlem tamamlanamadı: ${exception.message}"
                         )
+
                     } finally {
                         isSaving = false
-                        saveButton.isEnabled = true
+                        if (this@AddProductFragment.view === view) {
+                            saveButton.isEnabled = true
+                        }
                     }
                 }
 
@@ -499,7 +563,9 @@ class AddProductFragment : Fragment() {
 
                         } finally {
                             isSaving = false
-                            saveButton.isEnabled = true
+                            if (this@AddProductFragment.view === view) {
+                                saveButton.isEnabled = true
+                            }
                         }
                     }
                 }
@@ -521,7 +587,7 @@ class AddProductFragment : Fragment() {
                             isSaving = false
                             saveButton.isEnabled = true
 
-                            if (!isAdded) {
+                            if (!isAdded || this.view !== view) {
                                 return@addOnSuccessListener
                             }
 
@@ -576,7 +642,11 @@ class AddProductFragment : Fragment() {
 
                                             } finally {
                                                 isSaving = false
-                                                saveButton.isEnabled = true
+                                                if (
+                                                    this@AddProductFragment.view === view
+                                                ) {
+                                                    saveButton.isEnabled = true
+                                                }
                                             }
                                         }
                                     }
@@ -590,7 +660,10 @@ class AddProductFragment : Fragment() {
                         .addOnFailureListener { exception ->
 
                             isSaving = false
-                            saveButton.isEnabled = true
+
+                            if (this.view === view) {
+                                saveButton.isEnabled = true
+                            }
 
                             if (!isAdded) {
                                 return@addOnFailureListener
@@ -613,8 +686,6 @@ class AddProductFragment : Fragment() {
 
         val appContext = requireContext().applicationContext
 
-        // Ürün ortak evdeyse ev kimliğini belirle.
-        // Kişisel üründe householdId null kalır.
         val householdId =
             productDocument.parent.parent
                 ?.takeIf {
@@ -660,8 +731,7 @@ class AddProductFragment : Fragment() {
                     oldPath
                 )
             } catch (_: Exception) {
-                // Eski fotoğraf silinemese de
-                // yeni kayıt geçerli kalır.
+                // Yeni fotoğraf geçerli kalır.
             }
         }
 
@@ -687,10 +757,13 @@ class AddProductFragment : Fragment() {
 
                 val collection =
                     if (householdId != null) {
+
                         firestore.collection("households")
                             .document(householdId)
                             .collection("products")
+
                     } else {
+
                         firestore.collection("users")
                             .document(uid)
                             .collection("products")

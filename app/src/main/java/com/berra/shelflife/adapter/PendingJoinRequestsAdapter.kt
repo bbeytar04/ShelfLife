@@ -10,19 +10,20 @@ import androidx.recyclerview.widget.RecyclerView
 import com.berra.shelflife.R
 import com.berra.shelflife.model.HouseholdJoinRequest
 
-
 class PendingJoinRequestsAdapter(
     private val requests: List<HouseholdJoinRequest>,
     private val onApproveClick: (HouseholdJoinRequest) -> Unit,
     private val onRejectClick: (HouseholdJoinRequest) -> Unit
 ) : RecyclerView.Adapter<PendingJoinRequestsAdapter.RequestViewHolder>() {
 
-
     class RequestViewHolder(itemView: View) :
         RecyclerView.ViewHolder(itemView) {
 
         val userText: TextView =
             itemView.findViewById(R.id.textViewRequestUser)
+
+        val emailText: TextView =
+            itemView.findViewById(R.id.textViewRequestEmail)
 
         val statusText: TextView =
             itemView.findViewById(R.id.textViewRequestStatus)
@@ -39,7 +40,11 @@ class PendingJoinRequestsAdapter(
         viewType: Int
     ): RequestViewHolder {
         val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_pending_join_request, parent, false)
+            .inflate(
+                R.layout.item_pending_join_request,
+                parent,
+                false
+            )
 
         return RequestViewHolder(view)
     }
@@ -50,13 +55,17 @@ class PendingJoinRequestsAdapter(
     ) {
         val request = requests[position]
 
-        holder.userText.text = "Kullanıcı: ${request.userId}"
-        holder.statusText.text = "Durum: Onay bekliyor"
+        holder.userText.text =
+            request.userName.ifBlank {
+                "Kullanıcı bilgisi mevcut değil"
+            }
 
-        // Butonların Firebase işlemlerini Görev 114'te ekleyeceğiz.
+        holder.emailText.text =
+            request.userEmail.ifBlank {
+                "Eski katılma isteği"
+            }
 
-        holder.approveButton.isEnabled = true
-        holder.rejectButton.isEnabled = true
+        holder.statusText.text = "Onay bekliyor"
 
         holder.approveButton.setOnClickListener {
             onApproveClick(request)
@@ -65,7 +74,6 @@ class PendingJoinRequestsAdapter(
         holder.rejectButton.setOnClickListener {
             onRejectClick(request)
         }
-
     }
 
     override fun getItemCount(): Int = requests.size

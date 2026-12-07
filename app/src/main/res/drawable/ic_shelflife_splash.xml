@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+
+    <!-- Logo: ortalanmış ve küçültülmüş -->
+    <group
+        android:scaleX="0.68"
+        android:scaleY="0.68"
+        android:pivotX="120"
+        android:pivotY="120">
+
+        <!-- Ev çatısı -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#7137A5"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M42,109 L120,47 L198,109" />
+
+        <!-- Baca -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#7137A5"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:pathData="M167,72 L167,54 L181,54 L181,84" />
+
+        <!-- Ev gövdesi -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#7137A5"
+            android:strokeWidth="8"
+            android:strokeLineCap="round"
+            android:pathData="M59,111 L59,193 L181,193 L181,111" />
+
+        <!-- Yeşillikler -->
+        <path
+            android:fillColor="#78AF63"
+            android:pathData="M86,137 C62,128 66,108 81,115 C91,119 94,130 96,137 C91,113 104,106 112,118 C118,129 110,139 105,147 Z" />
+
+        <!-- Şişe -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#67328F"
+            android:strokeWidth="4"
+            android:strokeLineJoin="round"
+            android:pathData="M115,105 L136,105 L136,116 C136,123 144,130 144,138 L144,160 L107,160 L107,138 C107,130 115,123 115,116 Z" />
+
+        <path
+            android:fillColor="#C6A1E8"
+            android:strokeColor="#67328F"
+            android:strokeWidth="3"
+            android:pathData="M113,102 L138,102 L138,111 L113,111 Z" />
+
+        <!-- Elma -->
+        <path
+            android:fillColor="#F36B79"
+            android:strokeColor="#67328F"
+            android:strokeWidth="3"
+            android:pathData="M145,132 C137,121 125,130 128,144 C130,157 140,163 147,158 C154,163 164,157 166,144 C169,130 156,121 145,132 Z" />
+
+        <path
+            android:fillColor="#70AB55"
+            android:strokeColor="#67328F"
+            android:strokeWidth="2"
+            android:pathData="M146,129 C147,117 159,115 164,117 C161,126 153,129 146,129 Z" />
+
+        <!-- Sepet -->
+        <path
+            android:fillColor="#AE78DE"
+            android:strokeColor="#67328F"
+            android:strokeWidth="5"
+            android:strokeLineJoin="round"
+            android:pathData="M73,148 L163,148 L153,188 Q152,193 145,193 L91,193 Q84,193 83,188 Z" />
+
+        <path
+            android:fillColor="#D5A9F2"
+            android:strokeColor="#67328F"
+            android:strokeWidth="4"
+            android:pathData="M69,144 L167,144 L167,156 L69,156 Z" />
+
+        <!-- Sepet çizgileri -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#7137A5"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:pathData="M100,167 L104,181 M118,167 L118,181 M136,167 L132,181" />
+
+        <!-- Takvim -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#67328F"
+            android:strokeWidth="5"
+            android:strokeLineJoin="round"
+            android:pathData="M150,157 L200,161 L195,207 Q194,211 189,211 L148,207 Q143,207 144,201 Z" />
+
+        <path
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#7137A5"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:pathData="M159,152 L158,164 M185,154 L184,166" />
+
+        <!-- Hatırlatıcı zili -->
+        <path
+            android:fillColor="#FFCA42"
+            android:pathData="M169,174 C160,174 159,183 159,190 L155,195 L184,197 L180,191 C181,181 178,174 169,174 Z" />
+
+        <path
+            android:fillColor="#E9A720"
+            android:pathData="M166,199 Q169,205 173,199 Z" />
+
+    </group>
+
+</vector>

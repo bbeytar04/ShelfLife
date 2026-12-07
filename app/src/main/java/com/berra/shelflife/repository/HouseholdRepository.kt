@@ -1,10 +1,10 @@
 
 package com.berra.shelflife.repository
 
+import com.berra.shelflife.model.HouseholdJoinRequest
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import java.security.SecureRandom
-import com.berra.shelflife.model.HouseholdJoinRequest
 
 class HouseholdRepository {
 
@@ -12,11 +12,14 @@ class HouseholdRepository {
     private val firestore = FirebaseFirestore.getInstance()
     private val random = SecureRandom()
 
-    private val codeCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    private val codeCharacters =
+        "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
     private fun generateInviteCode(): String {
         return (1..6)
-            .map { codeCharacters[random.nextInt(codeCharacters.length)] }
+            .map {
+                codeCharacters[random.nextInt(codeCharacters.length)]
+            }
             .joinToString("")
     }
 
@@ -40,7 +43,8 @@ class HouseholdRepository {
         }
 
         val households = firestore.collection("households")
-        val inviteCodes = firestore.collection("householdInviteCodes")
+        val inviteCodes =
+            firestore.collection("householdInviteCodes")
 
         fun attemptCreate(attempt: Int) {
             if (attempt >= 10) {
@@ -50,11 +54,12 @@ class HouseholdRepository {
 
             val inviteCode = generateInviteCode()
             val householdRef = households.document()
-            val inviteCodeRef = inviteCodes.document(inviteCode)
+            val inviteCodeRef =
+                inviteCodes.document(inviteCode)
 
             firestore.runTransaction { transaction ->
-
-                val existingCode = transaction.get(inviteCodeRef)
+                val existingCode =
+                    transaction.get(inviteCodeRef)
 
                 if (existingCode.exists()) {
                     return@runTransaction false
@@ -69,11 +74,16 @@ class HouseholdRepository {
                     "createdAt" to System.currentTimeMillis()
                 )
 
-                transaction.set(householdRef, householdData)
+                transaction.set(
+                    householdRef,
+                    householdData
+                )
 
                 transaction.set(
                     inviteCodeRef,
-                    hashMapOf("householdId" to householdRef.id)
+                    hashMapOf(
+                        "householdId" to householdRef.id
+                    )
                 )
 
                 true
@@ -94,7 +104,6 @@ class HouseholdRepository {
         attemptCreate(0)
     }
 
-
     fun approveJoinRequest(
         householdId: String,
         userId: String,
@@ -108,40 +117,60 @@ class HouseholdRepository {
             return
         }
 
-        val householdRef = firestore.collection("households")
+        val householdRef = firestore
+            .collection("households")
             .document(householdId)
 
-        val requestRef = householdRef.collection("joinRequests")
+        val requestRef = householdRef
+            .collection("joinRequests")
             .document(userId)
 
         firestore.runTransaction { transaction ->
-            val household = transaction.get(householdRef)
-            val joinRequest = transaction.get(requestRef)
+            val household =
+                transaction.get(householdRef)
+
+            val joinRequest =
+                transaction.get(requestRef)
 
             if (!household.exists() || !joinRequest.exists()) {
-                throw IllegalStateException("Ev veya katılma isteği bulunamadı.")
+                throw IllegalStateException(
+                    "Ev veya katılma isteği bulunamadı."
+                )
             }
 
             if (household.getString("ownerId") != ownerId) {
-                throw IllegalStateException("Bu işlemi yalnızca ev sahibi yapabilir.")
+                throw IllegalStateException(
+                    "Bu işlemi yalnızca ev sahibi yapabilir."
+                )
             }
 
             if (joinRequest.getString("status") != "pending") {
-                throw IllegalStateException("Bu istek artık beklemede değil.")
+                throw IllegalStateException(
+                    "Bu istek artık beklemede değil."
+                )
             }
 
-            if (joinRequest.getString("userId") != userId ||
+            if (
+                joinRequest.getString("userId") != userId ||
                 joinRequest.getString("householdId") != householdId ||
-                joinRequest.getString("inviteCode") != household.getString("inviteCode")
+                joinRequest.getString("inviteCode") !=
+                household.getString("inviteCode")
             ) {
-                throw IllegalStateException("Katılma isteği bilgileri geçersiz.")
+                throw IllegalStateException(
+                    "Katılma isteği bilgileri geçersiz."
+                )
             }
 
-            val memberIds = household.get("memberIds") as? List<*>
-                ?: throw IllegalStateException("Üye listesi bulunamadı.")
+            val memberIds =
+                household.get("memberIds") as? List<*>
+                    ?: throw IllegalStateException(
+                        "Üye listesi bulunamadı."
+                    )
 
             if (userId in memberIds) {
-                throw IllegalStateException("Kullanıcı zaten evin üyesi.")
+                throw IllegalStateException(
+                    "Kullanıcı zaten evin üyesi."
+                )
             }
 
             transaction.update(
@@ -150,7 +179,11 @@ class HouseholdRepository {
                 memberIds.filterIsInstance<String>() + userId
             )
 
-            transaction.update(requestRef, "status", "approved")
+            transaction.update(
+                requestRef,
+                "status",
+                "approved"
+            )
 
             null
         }.addOnSuccessListener {
@@ -162,7 +195,6 @@ class HouseholdRepository {
             )
         }
     }
-
 
     fun requestToJoinHousehold(
         inviteCode: String,
@@ -183,50 +215,87 @@ class HouseholdRepository {
             return
         }
 
-        val codeRef = firestore.collection("householdInviteCodes")
-            .document(code)
+        firestore.collection("users")
+            .document(uid)
+            .get()
+            .addOnSuccessListener userSuccess@{ userDocument ->
 
-        codeRef.get()
-            .addOnSuccessListener { codeDocument ->
-                val householdId = codeDocument.getString("householdId")
-
-                if (householdId.isNullOrBlank()) {
-                    onError("Davet kodu bulunamadı.")
-                    return@addOnSuccessListener
+                if (!userDocument.exists()) {
+                    onError("Kullanıcı profili bulunamadı.")
+                    return@userSuccess
                 }
 
-                val requestRef = firestore.collection("households")
-                    .document(householdId)
-                    .collection("joinRequests")
-                    .document(uid)
+                val userName =
+                    userDocument.getString("name")
+                        ?.trim().orEmpty()
 
-                val requestData = hashMapOf(
-                    "userId" to uid,
-                    "householdId" to householdId,
-                    "inviteCode" to code,
-                    "status" to "pending",
-                    "createdAt" to System.currentTimeMillis()
-                )
+                val userEmail =
+                    userDocument.getString("email")
+                        ?.trim().orEmpty()
 
-                requestRef.set(requestData)
-                    .addOnSuccessListener {
-                        onSuccess()
+                if (userName.isBlank() || userEmail.isBlank()) {
+                    onError(
+                        "Kullanıcı adı veya e-posta bilgisi eksik."
+                    )
+                    return@userSuccess
+                }
+
+                val codeRef = firestore
+                    .collection("householdInviteCodes")
+                    .document(code)
+
+                codeRef.get()
+                    .addOnSuccessListener codeSuccess@{ codeDocument ->
+
+                        val householdId =
+                            codeDocument.getString("householdId")
+
+                        if (householdId.isNullOrBlank()) {
+                            onError("Davet kodu bulunamadı.")
+                            return@codeSuccess
+                        }
+
+                        val requestRef = firestore
+                            .collection("households")
+                            .document(householdId)
+                            .collection("joinRequests")
+                            .document(uid)
+
+                        val requestData = hashMapOf(
+                            "userId" to uid,
+                            "householdId" to householdId,
+                            "inviteCode" to code,
+                            "status" to "pending",
+                            "createdAt" to System.currentTimeMillis(),
+                            "userName" to userName,
+                            "userEmail" to userEmail
+                        )
+
+                        requestRef.set(requestData)
+                            .addOnSuccessListener {
+                                onSuccess()
+                            }
+                            .addOnFailureListener { exception ->
+                                onError(
+                                    exception.localizedMessage
+                                        ?: "Katılma isteği gönderilemedi."
+                                )
+                            }
                     }
                     .addOnFailureListener { exception ->
                         onError(
                             exception.localizedMessage
-                                ?: "Katılma isteği gönderilemedi."
+                                ?: "Davet kodu kontrol edilemedi."
                         )
                     }
             }
             .addOnFailureListener { exception ->
                 onError(
                     exception.localizedMessage
-                        ?: "Davet kodu kontrol edilemedi."
+                        ?: "Kullanıcı bilgileri alınamadı."
                 )
             }
     }
-
 
     fun getPendingJoinRequests(
         householdId: String,
@@ -240,13 +309,17 @@ class HouseholdRepository {
             return
         }
 
-        val householdRef = firestore.collection("households")
+        val householdRef = firestore
+            .collection("households")
             .document(householdId)
 
         householdRef.get()
             .addOnSuccessListener { household ->
+
                 if (household.getString("ownerId") != uid) {
-                    onError("Katılma isteklerini yalnızca ev sahibi görebilir.")
+                    onError(
+                        "Katılma isteklerini yalnızca ev sahibi görebilir."
+                    )
                     return@addOnSuccessListener
                 }
 
@@ -254,9 +327,13 @@ class HouseholdRepository {
                     .whereEqualTo("status", "pending")
                     .get()
                     .addOnSuccessListener { snapshot ->
-                        val requests = snapshot.documents.mapNotNull { document ->
-                            document.toObject(HouseholdJoinRequest::class.java)
-                        }
+
+                        val requests =
+                            snapshot.documents.mapNotNull { document ->
+                                document.toObject(
+                                    HouseholdJoinRequest::class.java
+                                )
+                            }
 
                         onSuccess(requests)
                     }
@@ -275,7 +352,6 @@ class HouseholdRepository {
             }
     }
 
-
     fun rejectJoinRequest(
         householdId: String,
         userId: String,
@@ -289,18 +365,25 @@ class HouseholdRepository {
             return
         }
 
-        val householdRef = firestore.collection("households")
+        val householdRef = firestore
+            .collection("households")
             .document(householdId)
 
-        val requestRef = householdRef.collection("joinRequests")
+        val requestRef = householdRef
+            .collection("joinRequests")
             .document(userId)
 
         firestore.runTransaction { transaction ->
-            val household = transaction.get(householdRef)
-            val request = transaction.get(requestRef)
+            val household =
+                transaction.get(householdRef)
+
+            val request =
+                transaction.get(requestRef)
 
             if (!household.exists() || !request.exists()) {
-                throw IllegalStateException("Ev veya katılma isteği bulunamadı.")
+                throw IllegalStateException(
+                    "Ev veya katılma isteği bulunamadı."
+                )
             }
 
             if (household.getString("ownerId") != ownerId) {
@@ -315,16 +398,22 @@ class HouseholdRepository {
                 )
             }
 
-            if (request.getString("userId") != userId ||
+            if (
+                request.getString("userId") != userId ||
                 request.getString("householdId") != householdId ||
-                request.getString("inviteCode") != household.getString("inviteCode")
+                request.getString("inviteCode") !=
+                household.getString("inviteCode")
             ) {
                 throw IllegalStateException(
                     "Katılma isteği bilgileri geçersiz."
                 )
             }
 
-            transaction.update(requestRef, "status", "rejected")
+            transaction.update(
+                requestRef,
+                "status",
+                "rejected"
+            )
 
             null
         }.addOnSuccessListener {
@@ -336,7 +425,6 @@ class HouseholdRepository {
             )
         }
     }
-
 
     fun getOwnedHouseholdId(
         onSuccess: (String?) -> Unit,
@@ -354,8 +442,9 @@ class HouseholdRepository {
             .limit(1)
             .get()
             .addOnSuccessListener { snapshot ->
-                val householdId = snapshot.documents.firstOrNull()?.id
-                onSuccess(householdId)
+                onSuccess(
+                    snapshot.documents.firstOrNull()?.id
+                )
             }
             .addOnFailureListener { exception ->
                 onError(
@@ -381,8 +470,9 @@ class HouseholdRepository {
             .limit(1)
             .get()
             .addOnSuccessListener { snapshot ->
-                val householdId = snapshot.documents.firstOrNull()?.id
-                onSuccess(householdId)
+                onSuccess(
+                    snapshot.documents.firstOrNull()?.id
+                )
             }
             .addOnFailureListener { exception ->
                 onError(
@@ -391,7 +481,6 @@ class HouseholdRepository {
                 )
             }
     }
-
 
     fun leaveHousehold(
         onSuccess: () -> Unit,
@@ -410,20 +499,27 @@ class HouseholdRepository {
             .get()
             .addOnSuccessListener { snapshot ->
 
-                val householdDocument = snapshot.documents.firstOrNull()
+                val householdDocument =
+                    snapshot.documents.firstOrNull()
 
                 if (householdDocument == null) {
-                    onError("Üye olduğunuz bir ortak ev bulunamadı.")
+                    onError(
+                        "Üye olduğunuz bir ortak ev bulunamadı."
+                    )
                     return@addOnSuccessListener
                 }
 
-                val householdRef = householdDocument.reference
+                val householdRef =
+                    householdDocument.reference
 
                 firestore.runTransaction { transaction ->
-                    val household = transaction.get(householdRef)
+                    val household =
+                        transaction.get(householdRef)
 
                     if (!household.exists()) {
-                        throw IllegalStateException("Ortak ev bulunamadı.")
+                        throw IllegalStateException(
+                            "Ortak ev bulunamadı."
+                        )
                     }
 
                     if (household.getString("ownerId") == uid) {
@@ -432,10 +528,11 @@ class HouseholdRepository {
                         )
                     }
 
-                    val memberIds = household.get("memberIds") as? List<*>
-                        ?: throw IllegalStateException(
-                            "Üye listesi bulunamadı."
-                        )
+                    val memberIds =
+                        household.get("memberIds") as? List<*>
+                            ?: throw IllegalStateException(
+                                "Üye listesi bulunamadı."
+                            )
 
                     if (uid !in memberIds) {
                         throw IllegalStateException(
@@ -467,7 +564,4 @@ class HouseholdRepository {
                 )
             }
     }
-
-
-
 }

@@ -1,5 +1,8 @@
+
 package com.berra.shelflife.adapter
 
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -8,10 +11,12 @@ import androidx.recyclerview.widget.RecyclerView
 import com.berra.shelflife.R
 import com.berra.shelflife.model.ExpiringListItem
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.TimeUnit
-import java.util.Calendar
 
 class ExpiringProductsAdapter(
     private val items: List<ExpiringListItem>
@@ -34,19 +39,24 @@ class ExpiringProductsAdapter(
         viewType: Int
     ): RecyclerView.ViewHolder {
 
+        val inflater = LayoutInflater.from(parent.context)
+
         return if (viewType == TYPE_HEADER) {
-
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_expiring_header, parent, false)
-
-            HeaderViewHolder(view)
-
+            HeaderViewHolder(
+                inflater.inflate(
+                    R.layout.item_expiring_header,
+                    parent,
+                    false
+                )
+            )
         } else {
-
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_expiring_product, parent, false)
-
-            ProductViewHolder(view)
+            ProductViewHolder(
+                inflater.inflate(
+                    R.layout.item_expiring_product,
+                    parent,
+                    false
+                )
+            )
         }
     }
 
@@ -55,27 +65,24 @@ class ExpiringProductsAdapter(
         position: Int
     ) {
         when (val item = items[position]) {
-
-            is ExpiringListItem.Header -> {
+            is ExpiringListItem.Header ->
                 (holder as HeaderViewHolder).bind(item)
-            }
 
-            is ExpiringListItem.ProductItem -> {
+            is ExpiringListItem.ProductItem ->
                 (holder as ProductViewHolder).bind(item)
-            }
         }
     }
 
-    override fun getItemCount(): Int {
-        return items.size
-    }
+    override fun getItemCount(): Int = items.size
 
     class HeaderViewHolder(
         itemView: View
     ) : RecyclerView.ViewHolder(itemView) {
 
-        private val textGroupTitle: TextView =
-            itemView.findViewById(R.id.textGroupTitle)
+        private val textGroupTitle =
+            itemView.findViewById<TextView>(
+                R.id.textGroupTitle
+            )
 
         fun bind(item: ExpiringListItem.Header) {
             textGroupTitle.text = item.title
@@ -86,14 +93,20 @@ class ExpiringProductsAdapter(
         itemView: View
     ) : RecyclerView.ViewHolder(itemView) {
 
-        private val textName: TextView =
-            itemView.findViewById(R.id.textExpiringProductName)
+        private val textName =
+            itemView.findViewById<TextView>(
+                R.id.textExpiringProductName
+            )
 
-        private val textDate: TextView =
-            itemView.findViewById(R.id.textExpiringProductDate)
+        private val textDate =
+            itemView.findViewById<TextView>(
+                R.id.textExpiringProductDate
+            )
 
-        private val textStatus: TextView =
-            itemView.findViewById(R.id.textExpiringProductStatus)
+        private val textStatus =
+            itemView.findViewById<TextView>(
+                R.id.textExpiringProductStatus
+            )
 
         fun bind(item: ExpiringListItem.ProductItem) {
 
@@ -101,35 +114,84 @@ class ExpiringProductsAdapter(
 
             textName.text = product.name
 
-            val dateFormat =
-                SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-
-            textDate.text =
-                "Son kullanma: ${dateFormat.format(Date(product.expiryDate))}"
-
-            val calendar = Calendar.getInstance()
-
-            calendar.set(Calendar.HOUR_OF_DAY, 0)
-            calendar.set(Calendar.MINUTE, 0)
-            calendar.set(Calendar.SECOND, 0)
-            calendar.set(Calendar.MILLISECOND, 0)
-
-            val today = calendar.timeInMillis
-
-            val daysDifference = TimeUnit.MILLISECONDS.toDays(
-                product.expiryDate - today
+            val dateFormat = SimpleDateFormat(
+                "dd/MM/yyyy",
+                Locale.getDefault()
             )
 
-            textStatus.text = when {
-                daysDifference < 0 ->
-                    "${-daysDifference} gün geçti"
+            textDate.text =
+                "Son kullanma: ${
+                    dateFormat.format(Date(product.expiryDate))
+                }"
 
-                daysDifference == 0L ->
-                    "Bugün bitiyor"
+            val today = LocalDate.now(
+                ZoneId.systemDefault()
+            )
 
-                else ->
-                    "$daysDifference gün kaldı"
+            val expiryDate =
+                Instant.ofEpochMilli(product.expiryDate)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate()
+
+            val daysDifference =
+                ChronoUnit.DAYS.between(
+                    today,
+                    expiryDate
+                )
+
+            val foregroundColor: Int
+            val backgroundColor: Int
+
+            when {
+                daysDifference < 0 -> {
+                    textStatus.text =
+                        "${-daysDifference} gün geçti"
+
+                    foregroundColor = Color.rgb(180, 63, 71)
+                    backgroundColor = Color.rgb(251, 226, 227)
+                }
+
+                daysDifference == 0L -> {
+                    textStatus.text = "Bugün bitiyor"
+
+                    foregroundColor = Color.rgb(180, 63, 71)
+                    backgroundColor = Color.rgb(251, 226, 227)
+                }
+
+                daysDifference <= 3 -> {
+                    textStatus.text =
+                        "$daysDifference gün kaldı"
+
+                    foregroundColor = Color.rgb(154, 101, 0)
+                    backgroundColor = Color.rgb(255, 240, 206)
+                }
+
+                daysDifference <= 7 -> {
+                    textStatus.text =
+                        "$daysDifference gün kaldı"
+
+                    foregroundColor = Color.rgb(154, 101, 0)
+                    backgroundColor = Color.rgb(255, 240, 206)
+                }
+
+                else -> {
+                    textStatus.text =
+                        "$daysDifference gün kaldı"
+
+                    foregroundColor = Color.rgb(37, 118, 77)
+                    backgroundColor = Color.rgb(221, 244, 231)
+                }
             }
+
+            textStatus.setTextColor(foregroundColor)
+
+            textStatus.background =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius =
+                        12f * itemView.resources.displayMetrics.density
+                    setColor(backgroundColor)
+                }
         }
     }
 }

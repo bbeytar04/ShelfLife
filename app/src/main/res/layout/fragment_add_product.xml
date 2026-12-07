@@ -1,152 +1,289 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="#FBF7FD"
+    android:fillViewport="true"
+    android:clipToPadding="false">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="20dp">
 
-        <!-- Ekran başlığı -->
         <TextView
-            android:layout_width="wrap_content"
+            android:id="@+id/textProductFormTitle"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Ürün Ekle"
-            android:textSize="24sp"
+            android:textColor="#30283B"
+            android:textSize="26sp"
             android:textStyle="bold"
-            android:layout_marginBottom="24dp" />
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="18dp" />
 
-        <!-- Ürün adı -->
-        <EditText
-            android:id="@+id/editTextProductName"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Ürün Adı"
-            android:inputType="text"
-            android:layout_marginBottom="16dp" />
+            app:cardCornerRadius="20dp"
+            app:cardElevation="1dp"
+            app:cardBackgroundColor="#FFFFFF"
+            xmlns:app="http://schemas.android.com/apk/res-auto">
 
-        <!-- Barkod numarası -->
-        <EditText
-            android:id="@+id/editTextBarcode"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Barkod Numarası (İsteğe Bağlı)"
-            android:inputType="text"
-            android:layout_marginBottom="12dp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
 
-        <!-- Barkod tarama -->
-        <Button
-            android:id="@+id/buttonScanBarcode"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Barkod Tara"
-            android:layout_marginBottom="16dp" />
+                <TextView
+                    android:id="@+id/textProductFormSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Yeni Ürün Bilgileri"
+                    android:textSize="19sp"
+                    android:textStyle="bold"
+                    android:textColor="#30283B"
+                    android:layout_marginBottom="18dp" />
 
-        <!-- Ürün fotoğrafı -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Ürün Fotoğrafı (İsteğe Bağlı)"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Ürün Adı"
+                    android:textSize="13sp"
+                    android:textColor="#756B80"
+                    android:layout_marginBottom="5dp" />
 
-        <!-- Fotoğraf önizleme -->
-        <ImageView
-            android:id="@+id/imageViewProductPreview"
-            android:layout_width="match_parent"
-            android:layout_height="180dp"
-            android:scaleType="fitCenter"
-            android:contentDescription="Seçilen ürün fotoğrafı"
-            android:visibility="gone"
-            android:layout_marginBottom="12dp" />
+                <EditText
+                    android:id="@+id/editTextProductName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="54dp"
+                    android:background="@drawable/bg_product_form_field"
+                    android:hint="Örn. Süt, Şampuan, Deterjan"
+                    android:inputType="textCapSentences"
+                    android:textColor="#30283B"
+                    android:textColorHint="#9C93A7"
+                    android:textSize="15sp"
+                    android:padding="14dp"
+                    android:layout_marginBottom="16dp" />
 
-        <!-- Galeriden fotoğraf seçme -->
-        <Button
-            android:id="@+id/buttonSelectPhoto"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Galeriden Fotoğraf Seç"
-            android:layout_marginBottom="16dp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Barkod (isteğe bağlı)"
+                    android:textSize="13sp"
+                    android:textColor="#756B80"
+                    android:layout_marginBottom="5dp" />
 
-        <!-- Kategori -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Kategori" />
+                <EditText
+                    android:id="@+id/editTextBarcode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="54dp"
+                    android:background="@drawable/bg_product_form_field"
+                    android:hint="Barkod numarası girin"
+                    android:inputType="text"
+                    android:textColor="#30283B"
+                    android:textColorHint="#9C93A7"
+                    android:textSize="15sp"
+                    android:padding="14dp"
+                    android:layout_marginBottom="10dp" />
 
-        <Spinner
-            android:id="@+id/spinnerCategory"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginBottom="16dp" />
+                <Button
+                    android:id="@+id/buttonScanBarcode"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:text="Barkod Tara"
+                    android:textAllCaps="false"
+                    android:textColor="#7052AD"
+                    android:backgroundTint="#EEE6FA"
+                    android:layout_marginBottom="20dp" />
 
-        <!-- Bulunduğu yer -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Bulunduğu Yer" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ürün Fotoğrafı (isteğe bağlı)"
+                    android:textColor="#30283B"
+                    android:textStyle="bold"
+                    android:textSize="15sp"
+                    android:layout_marginBottom="10dp" />
 
-        <Spinner
-            android:id="@+id/spinnerLocation"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginBottom="16dp" />
+                <ImageView
+                    android:id="@+id/imageViewProductPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="180dp"
+                    android:layout_marginBottom="12dp"
+                    android:scaleType="fitCenter"
+                    android:contentDescription="Seçilen ürün fotoğrafı"
+                    android:visibility="gone" />
 
-        <!-- Miktar -->
-        <EditText
-            android:id="@+id/editTextQuantity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Miktar"
-            android:inputType="numberDecimal"
-            android:layout_marginBottom="16dp" />
+                <Button
+                    android:id="@+id/buttonSelectPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:text="Galeriden Fotoğraf Seç"
+                    android:textAllCaps="false"
+                    android:textColor="#7052AD"
+                    android:backgroundTint="#EEE6FA"
+                    android:layout_marginBottom="20dp" />
 
-        <!-- Satın alma tarihi -->
-        <Button
-            android:id="@+id/buttonPurchaseDate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Satın Alma Tarihi Seç"
-            android:layout_marginBottom="16dp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="16dp">
 
-        <!-- Son kullanma tarihi -->
-        <Button
-            android:id="@+id/buttonExpiryDate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Son Kullanma Tarihi Seç"
-            android:layout_marginBottom="16dp" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:orientation="vertical">
 
-        <!-- Açılma tarihi -->
-        <Button
-            android:id="@+id/buttonOpenedDate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Açılma Tarihi Seç (İsteğe Bağlı)"
-            android:layout_marginBottom="16dp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Kategori"
+                            android:textColor="#756B80"
+                            android:textSize="13sp"
+                            android:layout_marginBottom="5dp" />
 
-        <!-- Not -->
-        <EditText
-            android:id="@+id/editTextNotes"
-            android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:hint="Not"
-            android:gravity="top"
-            android:inputType="textMultiLine"
-            android:padding="12dp"
-            android:layout_marginBottom="24dp" />
+                        <Spinner
+                            android:id="@+id/spinnerCategory"
+                            android:layout_width="match_parent"
+                            android:layout_height="54dp"
+                            android:background="@drawable/bg_product_form_selection"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="8dp" />
 
-        <!-- Kaydet -->
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Bulunduğu Yer"
+                            android:textColor="#756B80"
+                            android:textSize="13sp"
+                            android:layout_marginBottom="5dp" />
+
+                        <Spinner
+                            android:id="@+id/spinnerLocation"
+                            android:layout_width="match_parent"
+                            android:layout_height="54dp"
+                            android:background="@drawable/bg_product_form_selection"
+                            android:paddingStart="10dp"
+                            android:paddingEnd="8dp" />
+
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Miktar"
+                    android:textColor="#756B80"
+                    android:textSize="13sp"
+                    android:layout_marginBottom="5dp" />
+
+                <EditText
+                    android:id="@+id/editTextQuantity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="54dp"
+                    android:background="@drawable/bg_product_form_field"
+                    android:hint="Örn. 1"
+                    android:inputType="numberDecimal"
+                    android:textColor="#30283B"
+                    android:textColorHint="#9C93A7"
+                    android:textSize="15sp"
+                    android:padding="14dp"
+                    android:layout_marginBottom="20dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tarihler"
+                    android:textColor="#30283B"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="10dp" />
+
+                <Button
+                    android:id="@+id/buttonPurchaseDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:text="Satın Alma Tarihi Seç"
+                    android:textAllCaps="false"
+                    android:textColor="#514168"
+                    android:backgroundTint="#F0EAF9"
+                    android:layout_marginBottom="10dp" />
+
+                <Button
+                    android:id="@+id/buttonExpiryDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:text="Son Kullanma Tarihi Seç"
+                    android:textAllCaps="false"
+                    android:textColor="#514168"
+                    android:backgroundTint="#F0EAF9"
+                    android:layout_marginBottom="10dp" />
+
+                <Button
+                    android:id="@+id/buttonOpenedDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:text="Açılma Tarihi Seç (İsteğe Bağlı)"
+                    android:textAllCaps="false"
+                    android:textColor="#514168"
+                    android:backgroundTint="#F0EAF9"
+                    android:layout_marginBottom="20dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Notlar (isteğe bağlı)"
+                    android:textColor="#756B80"
+                    android:textSize="13sp"
+                    android:layout_marginBottom="5dp" />
+
+                <EditText
+                    android:id="@+id/editTextNotes"
+                    android:layout_width="match_parent"
+                    android:layout_height="110dp"
+                    android:background="@drawable/bg_product_form_field"
+                    android:hint="Ürünle ilgili not ekleyin"
+                    android:gravity="top"
+                    android:inputType="textMultiLine"
+                    android:textColor="#30283B"
+                    android:textColorHint="#9C93A7"
+                    android:textSize="15sp"
+                    android:padding="14dp" />
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <Button
             android:id="@+id/buttonSave"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Kaydet" />
+            android:layout_height="56dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="24dp"
+            android:text="Ürünü Kaydet"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:backgroundTint="#7052AD" />
 
     </LinearLayout>
-
 </ScrollView>

@@ -1,56 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp"
+    android:background="#F9F6FC"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="20dp"
     tools:context=".ui.expiring.ExpiringProductsFragment">
 
     <TextView
         android:id="@+id/textExpiringTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Yaklaşan Son Kullanma Tarihleri"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="16dp" />
-
-    <RadioGroup
-        android:id="@+id/radioGroupFilter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="16dp">
+        android:text="Yaklaşan Son Kullanma Tarihleri"
+        android:textColor="#30263E"
+        android:textSize="23sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="18dp" />
 
-        <RadioButton
-            android:id="@+id/radioAll"
-            android:layout_width="wrap_content"
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="0dp"
+        app:cardBackgroundColor="#EEE6F7"
+        android:layout_marginBottom="14dp">
+
+        <RadioGroup
+            android:id="@+id/radioGroupFilter"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Tümü"
-            android:checked="true" />
+            android:orientation="horizontal"
+            android:padding="5dp">
 
-        <RadioButton
-            android:id="@+id/radioExpiring"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Yakında" />
+            <RadioButton
+                android:id="@+id/radioAll"
+                style="@style/Widget.AppCompat.CompoundButton.RadioButton"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:button="@null"
+                android:background="@drawable/bg_expiring_filter_selected"
+                android:gravity="center"
+                android:text="Tümü"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:checked="true" />
 
-        <RadioButton
-            android:id="@+id/radioExpired"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Süresi Geçen" />
+            <RadioButton
+                android:id="@+id/radioExpiring"
+                style="@style/Widget.AppCompat.CompoundButton.RadioButton"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:button="@null"
+                android:background="@drawable/bg_expiring_filter_unselected"
+                android:gravity="center"
+                android:text="Yakında"
+                android:textColor="#7052AD"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
-    </RadioGroup>
+            <RadioButton
+                android:id="@+id/radioExpired"
+                style="@style/Widget.AppCompat.CompoundButton.RadioButton"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1.25"
+                android:button="@null"
+                android:background="@drawable/bg_expiring_filter_unselected"
+                android:gravity="center"
+                android:text="Süresi Geçen"
+                android:textColor="#7052AD"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+        </RadioGroup>
+    </com.google.android.material.card.MaterialCardView>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerViewExpiringProducts"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipToPadding="false" />
+        android:clipToPadding="false"
+        android:paddingBottom="18dp" />
 
 </LinearLayout>

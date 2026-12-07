@@ -1,10 +1,12 @@
-
 package com.berra.shelflife.ui.expiring
 
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
@@ -18,8 +20,10 @@ import com.berra.shelflife.repository.HouseholdRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
-import java.util.Calendar
-import java.util.concurrent.TimeUnit
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 class ExpiringProductsFragment : Fragment() {
 
@@ -61,11 +65,26 @@ class ExpiringProductsFragment : Fragment() {
                 R.id.radioGroupFilter
             )
 
-        // Yeni ekran açıldığında önceki ürünleri gösterme.
         allProducts = emptyList()
-        updateExpiringList(recyclerView, "ALL")
 
-        radioGroupFilter.setOnCheckedChangeListener { _, checkedId ->
+        updateFilterAppearance(
+            view,
+            radioGroupFilter.checkedRadioButtonId
+        )
+
+        updateExpiringList(
+            recyclerView,
+            "ALL"
+        )
+
+        radioGroupFilter.setOnCheckedChangeListener {
+                _, checkedId ->
+
+            updateFilterAppearance(
+                view,
+                checkedId
+            )
+
             updateExpiringList(
                 recyclerView,
                 getSelectedFilter(checkedId)
@@ -77,7 +96,8 @@ class ExpiringProductsFragment : Fragment() {
         householdRepository.getMemberHouseholdId(
             onSuccess = { householdId ->
 
-                if (!isAdded ||
+                if (
+                    !isAdded ||
                     this.view !== view ||
                     auth.currentUser?.uid != uid
                 ) {
@@ -87,23 +107,23 @@ class ExpiringProductsFragment : Fragment() {
                 productsListener?.remove()
                 productsListener = null
 
-                // Ortak ev üyesiyse ortak ürünleri,
-                // değilse kişisel ürünleri kullan.
-                val productsCollection = if (householdId != null) {
-                    firestore.collection("households")
-                        .document(householdId)
-                        .collection("products")
-                } else {
-                    firestore.collection("users")
-                        .document(uid)
-                        .collection("products")
-                }
+                val productsCollection =
+                    if (householdId != null) {
+                        firestore.collection("households")
+                            .document(householdId)
+                            .collection("products")
+                    } else {
+                        firestore.collection("users")
+                            .document(uid)
+                            .collection("products")
+                    }
 
                 productsListener =
                     productsCollection.addSnapshotListener {
                             querySnapshot, exception ->
 
-                        if (!isAdded ||
+                        if (
+                            !isAdded ||
                             this.view !== view ||
                             auth.currentUser?.uid != uid
                         ) {
@@ -134,11 +154,11 @@ class ExpiringProductsFragment : Fragment() {
                         }
 
                         allProducts =
-                            querySnapshot.documents.mapNotNull { document ->
+                            querySnapshot.documents.mapNotNull {
+                                    document ->
                                 document.toObject(Product::class.java)
                             }
 
-                        // Kullanıcının seçtiği filtreyi koru.
                         updateExpiringList(
                             recyclerView,
                             getSelectedFilter(
@@ -149,18 +169,16 @@ class ExpiringProductsFragment : Fragment() {
             },
             onError = { message ->
 
-                if (!isAdded ||
+                if (
+                    !isAdded ||
                     this.view !== view ||
                     auth.currentUser?.uid != uid
                 ) {
                     return@getMemberHouseholdId
                 }
 
-                // Üyelik sorgusu başarısızsa
-                // kişisel ürünlere geçiş yapma.
                 productsListener?.remove()
                 productsListener = null
-
                 allProducts = emptyList()
 
                 updateExpiringList(
@@ -179,6 +197,37 @@ class ExpiringProductsFragment : Fragment() {
         )
     }
 
+    private fun updateFilterAppearance(
+        root: View,
+        selectedId: Int
+    ) {
+        val buttons = listOf(
+            root.findViewById<RadioButton>(R.id.radioAll),
+            root.findViewById<RadioButton>(R.id.radioExpiring),
+            root.findViewById<RadioButton>(R.id.radioExpired)
+        )
+
+        buttons.forEach { button ->
+            val selected = button.id == selectedId
+
+            button.setBackgroundResource(
+                if (selected) {
+                    R.drawable.bg_expiring_filter_selected
+                } else {
+                    R.drawable.bg_expiring_filter_unselected
+                }
+            )
+
+            button.setTextColor(
+                if (selected) {
+                    Color.WHITE
+                } else {
+                    Color.rgb(112, 82, 173)
+                }
+            )
+        }
+    }
+
     private fun getSelectedFilter(checkedId: Int): String {
         return when (checkedId) {
             R.id.radioExpiring -> "EXPIRING"
@@ -191,14 +240,9 @@ class ExpiringProductsFragment : Fragment() {
         recyclerView: RecyclerView,
         filter: String
     ) {
-        val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        val today = calendar.timeInMillis
+        val today = LocalDate.now(
+            ZoneId.systemDefault()
+        )
 
         val expiredProducts = mutableListOf<Product>()
         val todayProducts = mutableListOf<Product>()
@@ -208,37 +252,39 @@ class ExpiringProductsFragment : Fragment() {
 
         for (product in allProducts) {
 
-            // Tüketilmiş ve israf edilmiş ürünleri gösterme.
-            if (product.consumedAt != null ||
+            if (
+                product.consumedAt != null ||
                 product.wastedAt != null
             ) {
                 continue
             }
 
-            val daysDifference = TimeUnit.MILLISECONDS.toDays(
-                product.expiryDate - today
-            )
+            val expiryDate =
+                Instant.ofEpochMilli(product.expiryDate)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDate()
+
+            val daysDifference =
+                ChronoUnit.DAYS.between(
+                    today,
+                    expiryDate
+                )
 
             when {
-                daysDifference < 0 -> {
+                daysDifference < 0 ->
                     expiredProducts.add(product)
-                }
 
-                daysDifference == 0L -> {
+                daysDifference == 0L ->
                     todayProducts.add(product)
-                }
 
-                daysDifference in 1..3 -> {
+                daysDifference in 1..3 ->
                     oneToThreeDaysProducts.add(product)
-                }
 
-                daysDifference in 4..7 -> {
+                daysDifference in 4..7 ->
                     fourToSevenDaysProducts.add(product)
-                }
 
-                daysDifference in 8..30 -> {
+                daysDifference in 8..30 ->
                     eightToThirtyDaysProducts.add(product)
-                }
             }
         }
 
@@ -252,11 +298,13 @@ class ExpiringProductsFragment : Fragment() {
                 ExpiringListItem.Header("Süresi Geçen")
             )
 
-            for (product in expiredProducts) {
-                listItems.add(
-                    ExpiringListItem.ProductItem(product)
-                )
-            }
+            expiredProducts
+                .sortedBy { it.expiryDate }
+                .forEach {
+                    listItems.add(
+                        ExpiringListItem.ProductItem(it)
+                    )
+                }
         }
 
         if (
@@ -267,9 +315,9 @@ class ExpiringProductsFragment : Fragment() {
                 ExpiringListItem.Header("Bugün")
             )
 
-            for (product in todayProducts) {
+            todayProducts.forEach {
                 listItems.add(
-                    ExpiringListItem.ProductItem(product)
+                    ExpiringListItem.ProductItem(it)
                 )
             }
         }
@@ -282,11 +330,13 @@ class ExpiringProductsFragment : Fragment() {
                 ExpiringListItem.Header("1–3 Gün")
             )
 
-            for (product in oneToThreeDaysProducts) {
-                listItems.add(
-                    ExpiringListItem.ProductItem(product)
-                )
-            }
+            oneToThreeDaysProducts
+                .sortedBy { it.expiryDate }
+                .forEach {
+                    listItems.add(
+                        ExpiringListItem.ProductItem(it)
+                    )
+                }
         }
 
         if (
@@ -297,11 +347,13 @@ class ExpiringProductsFragment : Fragment() {
                 ExpiringListItem.Header("4–7 Gün")
             )
 
-            for (product in fourToSevenDaysProducts) {
-                listItems.add(
-                    ExpiringListItem.ProductItem(product)
-                )
-            }
+            fourToSevenDaysProducts
+                .sortedBy { it.expiryDate }
+                .forEach {
+                    listItems.add(
+                        ExpiringListItem.ProductItem(it)
+                    )
+                }
         }
 
         if (
@@ -312,11 +364,13 @@ class ExpiringProductsFragment : Fragment() {
                 ExpiringListItem.Header("8–30 Gün")
             )
 
-            for (product in eightToThirtyDaysProducts) {
-                listItems.add(
-                    ExpiringListItem.ProductItem(product)
-                )
-            }
+            eightToThirtyDaysProducts
+                .sortedBy { it.expiryDate }
+                .forEach {
+                    listItems.add(
+                        ExpiringListItem.ProductItem(it)
+                    )
+                }
         }
 
         recyclerView.adapter =

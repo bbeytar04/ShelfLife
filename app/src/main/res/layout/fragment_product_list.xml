@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:background="#F9F6FC"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="10dp">
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Ürünlerim"
-        android:textSize="24sp"
+        android:textColor="#30263E"
+        android:textSize="26sp"
         android:textStyle="bold"
         android:layout_marginBottom="16dp" />
-
 
     <RadioGroup
         android:id="@+id/radioGroupProductStatus"
@@ -26,97 +30,126 @@
         <RadioButton
             android:id="@+id/radioActiveProducts"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_weight="1"
-            android:layout_marginEnd="6dp"
+            android:layout_marginEnd="4dp"
+            android:button="@null"
+            android:gravity="center"
+            android:padding="4dp"
             android:text="Aktif Ürünler"
             android:textSize="12sp"
             android:textStyle="bold"
-            android:gravity="center"
-            android:button="@null"
-            android:backgroundTint="@null"
-            android:background="@drawable/abc_btn_colored_material"
-            android:padding="8dp"
             android:checked="true" />
 
         <RadioButton
             android:id="@+id/radioConsumedProducts"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_weight="1"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:button="@null"
+            android:gravity="center"
+            android:padding="4dp"
             android:text="Tüketim Geçmişi"
             android:textSize="12sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:button="@null"
-            android:backgroundTint="@null"
-            android:background="@drawable/abc_btn_colored_material"
-            android:padding="8dp" />
-
+            android:textStyle="bold" />
 
         <RadioButton
             android:id="@+id/radioWastedProducts"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="52dp"
             android:layout_weight="1"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
+            android:button="@null"
+            android:gravity="center"
+            android:padding="4dp"
             android:text="İsraf Geçmişi"
             android:textSize="12sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:button="@null"
-            android:backgroundTint="@null"
-            android:background="@drawable/abc_btn_colored_material"
-            android:padding="4dp" />
-
+            android:textStyle="bold" />
 
     </RadioGroup>
 
-
-    <androidx.appcompat.widget.SearchView
-        android:id="@+id/searchViewProducts"
+    <!-- Arama -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:queryHint="Ürün ara..."
-        android:iconifiedByDefault="false"
-        android:layout_marginBottom="12dp" />
+        android:layout_marginBottom="10dp"
+        app:cardBackgroundColor="#FFFFFF"
+        app:cardCornerRadius="14dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#E9E0F2"
+        app:strokeWidth="1dp">
 
+        <androidx.appcompat.widget.SearchView
+            android:id="@+id/searchViewProducts"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:iconifiedByDefault="false"
+            android:queryHint="Ürün ara..." />
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Kategori ve konum -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="10dp">
 
-        <Spinner
-            android:id="@+id/spinnerCategoryFilter"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:minHeight="48dp" />
+            android:layout_marginEnd="5dp"
+            app:cardBackgroundColor="#EEE6FA"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp">
 
-        <Space
-            android:layout_width="8dp"
-            android:layout_height="1dp" />
+            <Spinner
+                android:id="@+id/spinnerCategoryFilter"
+                android:layout_width="match_parent"
+                android:layout_height="48dp" />
 
-        <Spinner
-            android:id="@+id/spinnerLocationFilter"
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:minHeight="48dp" />
+            android:layout_marginStart="5dp"
+            app:cardBackgroundColor="#EEE6FA"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp">
+
+            <Spinner
+                android:id="@+id/spinnerLocationFilter"
+                android:layout_width="match_parent"
+                android:layout_height="48dp" />
+
+        </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
 
-    <Spinner
-        android:id="@+id/spinnerSortProducts"
+    <!-- Sıralama -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:layout_marginBottom="8dp" />
+        android:layout_marginBottom="8dp"
+        app:cardBackgroundColor="#FFFFFF"
+        app:cardCornerRadius="12dp"
+        app:cardElevation="0dp"
+        app:strokeColor="#E9E0F2"
+        app:strokeWidth="1dp">
 
+        <Spinner
+            android:id="@+id/spinnerSortProducts"
+            android:layout_width="match_parent"
+            android:layout_height="48dp" />
 
-    <!-- İnternet bağlantısı uyarısı -->
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Bağlantı uyarısı -->
     <TextView
         android:id="@+id/textConnectionWarning"
         android:layout_width="match_parent"
@@ -127,7 +160,7 @@
         android:padding="12dp"
         android:visibility="gone" />
 
-    <!-- Liste, yükleme ve boş durum alanı -->
+    <!-- Ürün listesi -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -137,8 +170,9 @@
             android:id="@+id/recyclerViewProducts"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="12dp"
-            android:clipToPadding="false" />
+            android:layout_marginTop="8dp"
+            android:clipToPadding="false"
+            android:paddingBottom="8dp" />
 
         <ProgressBar
             android:id="@+id/progressBarProducts"
@@ -162,14 +196,17 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Henüz ürün eklemediniz"
+                android:textColor="#30263E"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:gravity="center" />
 
             <TextView
+                android:id="@+id/textEmptyProductsDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Ürünlerinizi takip etmek için ilk ürününüzü ekleyin."
+                android:textColor="#71697B"
                 android:textSize="14sp"
                 android:gravity="center"
                 android:layout_marginTop="8dp" />
@@ -205,11 +242,18 @@
 
     </FrameLayout>
 
-
-    <Button
+    <!-- Sadece aktif ürünlerde görünür -->
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/buttonAddProduct"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="+ Ürün Ekle" />
+        android:layout_height="52dp"
+        android:layout_marginTop="8dp"
+        android:text="+ Ürün Ekle"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        app:backgroundTint="#7052AD"
+        app:cornerRadius="26dp" />
 
 </LinearLayout>

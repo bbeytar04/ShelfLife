@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style
+        name="Base.Theme.ShelfLife"
+        parent="Theme.Material3.DayNight.NoActionBar">
+
+        <item name="colorPrimary">#7052AD</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+
+        <item name="android:windowBackground">#EBD8FA</item>
+
+        <item name="android:statusBarColor">#EBD8FA</item>
+        <item name="android:navigationBarColor">#EBD8FA</item>
+
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+
+        <!-- Android'in zorunlu ilk açılış ekranı -->
+        <item name="android:windowSplashScreenBackground">#EBD8FA</item>
+
+        <item name="android:windowSplashScreenAnimatedIcon">
+            @drawable/ic_shelflife_splash
+        </item>
+
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+
+    </style>
+
+    <style
+        name="Theme.ShelfLife"
+        parent="Base.Theme.ShelfLife" />
+
+</resources>

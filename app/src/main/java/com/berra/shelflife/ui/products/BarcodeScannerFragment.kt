@@ -1,3 +1,4 @@
+
 package com.berra.shelflife.ui.products
 
 import android.Manifest
@@ -6,24 +7,21 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import com.berra.shelflife.R
-import android.widget.Toast
 import androidx.navigation.fragment.findNavController
-import android.widget.Button
-
-import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ExperimentalGetImage
+import com.berra.shelflife.R
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
-
 
 @androidx.annotation.OptIn(
     markerClass = [ExperimentalGetImage::class]
@@ -32,18 +30,18 @@ class BarcodeScannerFragment : Fragment() {
 
     private lateinit var previewView: PreviewView
 
-
     private val barcodeScanner = BarcodeScanning.getClient()
 
-    private val cameraExecutor = Executors.newSingleThreadExecutor()
+    private val cameraExecutor =
+        Executors.newSingleThreadExecutor()
 
     private var isBarcodeDetected = false
-
 
     private val cameraPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) { granted ->
+
             if (granted) {
                 startCamera()
             } else {
@@ -77,15 +75,11 @@ class BarcodeScannerFragment : Fragment() {
 
         previewView = view.findViewById(R.id.previewView)
 
+        // Geri dönüş butonu artık MainActivity
+        // üzerindeki Toolbar tarafından yönetiliyor.
 
-        val backButton = view.findViewById<Button>(R.id.buttonBack)
-
-        backButton.setOnClickListener {
-            findNavController().popBackStack()
-        }
-
-
-        if (ContextCompat.checkSelfPermission(
+        if (
+            ContextCompat.checkSelfPermission(
                 requireContext(),
                 Manifest.permission.CAMERA
             ) == PackageManager.PERMISSION_GRANTED
@@ -97,7 +91,6 @@ class BarcodeScannerFragment : Fragment() {
             )
         }
     }
-
 
     private fun startCamera() {
 
@@ -111,16 +104,19 @@ class BarcodeScannerFragment : Fragment() {
             }
 
             try {
-                val cameraProvider = cameraProviderFuture.get()
 
-                val preview = Preview.Builder().build()
+                val cameraProvider =
+                    cameraProviderFuture.get()
 
+                val preview =
+                    Preview.Builder().build()
 
-                val imageAnalysis = ImageAnalysis.Builder()
-                    .setBackpressureStrategy(
-                        ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
-                    )
-                    .build()
+                val imageAnalysis =
+                    ImageAnalysis.Builder()
+                        .setBackpressureStrategy(
+                            ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+                        )
+                        .build()
 
                 imageAnalysis.setAnalyzer(cameraExecutor) { imageProxy ->
 
@@ -131,51 +127,65 @@ class BarcodeScannerFragment : Fragment() {
                         return@setAnalyzer
                     }
 
-                    val inputImage = InputImage.fromMediaImage(
-                        mediaImage,
-                        imageProxy.imageInfo.rotationDegrees
-                    )
+                    val inputImage =
+                        InputImage.fromMediaImage(
+                            mediaImage,
+                            imageProxy.imageInfo.rotationDegrees
+                        )
 
                     barcodeScanner.process(inputImage)
+
                         .addOnSuccessListener { barcodes ->
 
-                            val barcodeValue = barcodes
-                                .firstOrNull { !it.rawValue.isNullOrBlank() }
-                                ?.rawValue
+                            val barcodeValue =
+                                barcodes.firstOrNull {
+                                    !it.rawValue.isNullOrBlank()
+                                }?.rawValue
 
-                            if (barcodeValue != null && !isBarcodeDetected) {
+                            if (
+                                barcodeValue != null &&
+                                !isBarcodeDetected
+                            ) {
                                 isBarcodeDetected = true
 
                                 activity?.runOnUiThread {
+
                                     if (isAdded && view != null) {
+
                                         Toast.makeText(
                                             requireContext(),
                                             "Barkod: $barcodeValue",
                                             Toast.LENGTH_LONG
                                         ).show()
 
-                                        findNavController().previousBackStackEntry
+                                        findNavController()
+                                            .previousBackStackEntry
                                             ?.savedStateHandle
-                                            ?.set("scanned_barcode", barcodeValue)
+                                            ?.set(
+                                                "scanned_barcode",
+                                                barcodeValue
+                                            )
 
-                                        findNavController().popBackStack()
+                                        findNavController()
+                                            .popBackStack()
                                     }
                                 }
                             }
                         }
+
                         .addOnFailureListener { exception ->
+
                             android.util.Log.e(
                                 "BarcodeScanner",
                                 "Barkod analizi başarısız",
                                 exception
                             )
                         }
+
                         .addOnCompleteListener {
                             imageProxy.close()
                         }
                 }
-
-
 
                 preview.surfaceProvider =
                     previewView.surfaceProvider
@@ -185,7 +195,6 @@ class BarcodeScannerFragment : Fragment() {
 
                 cameraProvider.unbindAll()
 
-
                 cameraProvider.bindToLifecycle(
                     viewLifecycleOwner,
                     cameraSelector,
@@ -193,19 +202,19 @@ class BarcodeScannerFragment : Fragment() {
                     imageAnalysis
                 )
 
-
             } catch (exception: Exception) {
 
-                Toast.makeText(
-                    requireContext(),
-                    "Kamera başlatılamadı: ${exception.message}",
-                    Toast.LENGTH_LONG
-                ).show()
+                if (isAdded) {
+                    Toast.makeText(
+                        requireContext(),
+                        "Kamera başlatılamadı: ${exception.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
 
         }, ContextCompat.getMainExecutor(requireContext()))
     }
-
 
     override fun onDestroyView() {
         super.onDestroyView()
@@ -217,5 +226,4 @@ class BarcodeScannerFragment : Fragment() {
         barcodeScanner.close()
         super.onDestroy()
     }
-
 }

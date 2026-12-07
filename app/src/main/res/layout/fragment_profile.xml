@@ -1,110 +1,361 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="#F9F6FC"
+    android:fillViewport="true"
+    android:clipToPadding="false"
+    tools:context=".ui.profile.ProfileFragment">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="28dp">
+
+        <!-- PROFIL BASLIGI -->
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
             android:text="Profil"
+            android:textColor="#30263E"
             android:textSize="24sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="32dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Bildirim Ayarları"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Son kullanma tarihinden kaç gün önce bildirim almak istersiniz?"
-            android:textSize="14sp"
-            android:layout_marginBottom="16dp" />
-
-        <RadioGroup
-            android:id="@+id/radioGroupNotificationDays"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <RadioButton
-                android:id="@+id/radio1Day"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="1 gün önce" />
-
-            <RadioButton
-                android:id="@+id/radio3Days"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="3 gün önce" />
-
-            <RadioButton
-                android:id="@+id/radio7Days"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="7 gün önce" />
-
-        </RadioGroup>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:layout_marginBottom="16dp"
-            android:text="Ortak Ev Yönetimi"
-            android:textSize="18sp"
             android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/buttonGoToCreateHousehold"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Ortak Ev Oluştur" />
+        <!-- ORTAK EV BILGILERI -->
 
-        <Button
-            android:id="@+id/buttonGoToJoinHousehold"
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardHouseholdInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Ortak Eve Katıl" />
+            android:layout_marginBottom="16dp"
+            android:visibility="gone"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="1dp"
+            app:cardBackgroundColor="#FFFFFF"
+            app:strokeColor="#E9E0F2"
+            app:strokeWidth="1dp">
 
-        <Button
-            android:id="@+id/buttonPendingJoinRequests"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Katılma İstekleri" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
 
-        <!-- YENİ: Normal üyenin ortak evden ayrılması -->
-        <Button
-            android:id="@+id/buttonLeaveHousehold"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Ortak Evden Ayrıl"
-            android:visibility="gone" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:text="Ortak Evim"
+                    android:textColor="#7052AD"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/buttonLogout"
+                <TextView
+                    android:id="@+id/textHouseholdName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ev Adı"
+                    android:textColor="#30263E"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/textHouseholdRole"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_expiring_filter_unselected"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="Rolünüz: Ev Sahibi"
+                    android:textColor="#7052AD"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/textHouseholdMemberCount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Üye sayısı: 1"
+                    android:textColor="#756B80"
+                    android:textSize="14sp" />
+
+                <!-- SADECE EV SAHIBI ICIN DAVET KODU -->
+
+                <LinearLayout
+                    android:id="@+id/layoutHouseholdInviteCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_expiring_filter_unselected"
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Davet Kodu"
+                        android:textColor="#756B80"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/textHouseholdInviteCode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:letterSpacing="0.12"
+                        android:textColor="#7052AD"
+                        android:textIsSelectable="true"
+                        android:textSize="25sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/buttonCopyHouseholdInviteCode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Davet Kodunu Kopyala"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        app:backgroundTint="#7052AD"
+                        app:cornerRadius="14dp" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ORTAK EV YONETIMI -->
+
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="Çıkış Yap" />
+            android:layout_marginBottom="16dp"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="1dp"
+            app:cardBackgroundColor="#FFFFFF"
+            app:strokeColor="#E9E0F2"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ortak Ev Yönetimi"
+                    android:textColor="#30263E"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:layout_marginBottom="12dp"
+                    android:text="Ortak ev bilgilerini ve üyelik işlemlerini buradan yönetebilirsiniz."
+                    android:textColor="#756B80"
+                    android:textSize="13sp" />
+
+                <!-- BIREYSEL KULLANICI BUTONLARI -->
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonGoToCreateHousehold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ortak Ev Oluştur"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:visibility="gone"
+                    app:backgroundTint="#7052AD"
+                    app:cornerRadius="14dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonGoToJoinHousehold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Ortak Eve Katıl"
+                    android:textAllCaps="false"
+                    android:textColor="#7052AD"
+                    android:visibility="gone"
+                    app:backgroundTint="#EEE6F7"
+                    app:cornerRadius="14dp" />
+
+                <!-- EV SAHIBI BUTONU -->
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonPendingJoinRequests"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Katılma İstekleri"
+                    android:textAllCaps="false"
+                    android:textColor="#7052AD"
+                    android:visibility="gone"
+                    app:backgroundTint="#EEE6F7"
+                    app:cornerRadius="14dp" />
+
+                <!-- UYE BUTONU -->
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonLeaveHousehold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ortak Evden Ayrıl"
+                    android:textAllCaps="false"
+                    android:textColor="#B43F47"
+                    android:visibility="gone"
+                    app:backgroundTint="#FBE2E3"
+                    app:cornerRadius="14dp" />
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- BILDIRIM AYARLARI -->
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="1dp"
+            app:cardBackgroundColor="#FFFFFF"
+            app:strokeColor="#E9E0F2"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Bildirim Ayarları"
+                    android:textColor="#30263E"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:layout_marginBottom="14dp"
+                    android:text="Son kullanma tarihinden kaç gün önce bildirim almak istersiniz?"
+                    android:textColor="#756B80"
+                    android:textSize="13sp" />
+
+                <RadioGroup
+                    android:id="@+id/radioGroupNotificationDays"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/radio1Day"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_expiring_filter_unselected"
+                        android:buttonTint="#7052AD"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="1 gün önce"
+                        android:textColor="#30263E"
+                        android:textSize="14sp" />
+
+                    <RadioButton
+                        android:id="@+id/radio3Days"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_expiring_filter_unselected"
+                        android:buttonTint="#7052AD"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="3 gün önce"
+                        android:textColor="#30263E"
+                        android:textSize="14sp" />
+
+                    <RadioButton
+                        android:id="@+id/radio7Days"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_expiring_filter_unselected"
+                        android:buttonTint="#7052AD"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="7 gün önce"
+                        android:textColor="#30263E"
+                        android:textSize="14sp" />
+
+                </RadioGroup>
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- HESAP ISLEMLERI -->
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="1dp"
+            app:cardBackgroundColor="#FFFFFF"
+            app:strokeColor="#E9E0F2"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:text="Hesap İşlemleri"
+                    android:textColor="#30263E"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/buttonLogout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Çıkış Yap"
+                    android:textAllCaps="false"
+                    android:textColor="#B43F47"
+                    app:backgroundTint="#FBE2E3"
+                    app:cornerRadius="14dp" />
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
 
